@@ -5,6 +5,7 @@ pub mod state;
 
 use anchor_lang::prelude::*;
 use instructions::initialize::*;
+use instructions::join::*;
 
 declare_id!("bonkFP751RA7FYmw9rhTwT1ory1NqrG8Ku6SXbfsU5L");
 
@@ -27,5 +28,13 @@ pub mod bonk_chess {
         opponent: Option<Pubkey>,
     ) -> Result<()> {
         instructions::initialize::initialize_wager(ctx, game_seed, wager_amount, opponent)
+    }
+
+    pub fn join(ctx: Context<Join>) -> Result<()> {
+        instructions::join::join(ctx)
+    }
+
+    pub fn join_wager(ctx: Context<JoinWager>) -> Result<()> {
+        instructions::join::join_wager(ctx)
     }
 }
