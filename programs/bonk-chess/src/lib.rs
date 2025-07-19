@@ -12,15 +12,20 @@ declare_id!("bonkFP751RA7FYmw9rhTwT1ory1NqrG8Ku6SXbfsU5L");
 pub mod bonk_chess {
     use super::*;
 
-    pub fn initialize(ctx: Context<Initialize>, game_seed: Pubkey) -> Result<()> {
-        instructions::initialize::initialize(ctx, game_seed)
+    pub fn initialize(
+        ctx: Context<Initialize>,
+        game_seed: Pubkey,
+        opponent: Option<Pubkey>,
+    ) -> Result<()> {
+        instructions::initialize::initialize(ctx, game_seed, opponent)
     }
 
     pub fn initialize_wager(
         ctx: Context<InitializeWager>,
         game_seed: Pubkey,
         wager_amount: u64,
+        opponent: Option<Pubkey>,
     ) -> Result<()> {
-        instructions::initialize::initialize_wager(ctx, game_seed, wager_amount)
+        instructions::initialize::initialize_wager(ctx, game_seed, wager_amount, opponent)
     }
 }

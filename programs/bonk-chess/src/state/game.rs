@@ -5,6 +5,7 @@ use anchor_lang::prelude::*;
 pub struct Game {
     pub player_white: Pubkey,
     pub player_black: Pubkey,
+    pub opponent: Option<Pubkey>,
     pub fen: String,
     pub status: GameStatus,
     pub last_move_timestamp: i64,
@@ -16,7 +17,17 @@ pub struct Game {
 }
 
 impl Game {
-    pub const LEN: usize = MAX_FEN_LENGTH;
+    pub const LEN: usize = DISCRIMINATOR_LENGTH
+        + PUBLIC_KEY_LENGTH
+        + PUBLIC_KEY_LENGTH
+        + MAX_FEN_LENGTH
+        + ENUM_LENGTH
+        + U64_LENGTH
+        + U64_LENGTH
+        + U64_LENGTH
+        + PUBLIC_KEY_LENGTH
+        + BUMP_LENGTH
+        + BUMP_LENGTH;
 }
 
 #[derive(AnchorSerialize, AnchorDeserialize, Clone, PartialEq, Eq)]

@@ -5,11 +5,16 @@ use anchor_lang::prelude::*;
 use anchor_spl::token::{self, Mint, Token, TokenAccount, Transfer};
 use shakmaty::{fen::Fen, Chess, EnPassantMode};
 
-pub fn initialize(ctx: Context<Initialize>, game_seed: Pubkey) -> Result<()> {
+pub fn initialize(
+    ctx: Context<Initialize>,
+    game_seed: Pubkey,
+    opponent: Option<Pubkey>,
+) -> Result<()> {
     let player = ctx.accounts.player.key();
     let chess_board = Chess::new();
     let game = &mut ctx.accounts.game;
     game.player_white = player;
+    game.opponent = opponent;
     game.status = GameStatus::WaitingForOpponent;
     game.seed = game_seed;
     game.fen = Fen::from_position(chess_board, EnPassantMode::Always).to_string();
@@ -22,7 +27,7 @@ pub fn initialize(ctx: Context<Initialize>, game_seed: Pubkey) -> Result<()> {
 }
 
 #[derive(Accounts)]
-#[instruction(game_seed: Pubkey)]
+#[instruction(game_seed: Pubkey, opponent: Option<Pubkey>)]
 pub struct Initialize<'info> {
     #[account(init, payer = player, space = Game::LEN, seeds = [b"game", game_seed.as_ref()], bump)]
     pub game: Account<'info, Game>,
@@ -35,6 +40,7 @@ pub fn initialize_wager(
     ctx: Context<InitializeWager>,
     game_seed: Pubkey,
     wager_amount: u64,
+    opponent: Option<Pubkey>,
 ) -> Result<()> {
     // Ensure Wager is more than or equal to 10k tokens.
     require!(wager_amount >= 10000000000, GameError::WagerTooSmall);
@@ -44,6 +50,8 @@ pub fn initialize_wager(
     let player = ctx.accounts.player.key();
     let chess_board = Chess::new();
     let game = &mut ctx.accounts.game;
+    game.player_white = player;
+    game.opponent = opponent;
     game.status = GameStatus::WaitingForOpponent;
     game.seed = game_seed;
     game.fen = Fen::from_position(chess_board, EnPassantMode::Always).to_string();
@@ -69,7 +77,7 @@ pub fn initialize_wager(
 }
 
 #[derive(Accounts)]
-#[instruction(game_seed: Pubkey, wager_amount: u64)]
+#[instruction(game_seed: Pubkey, wager_amount: u64, opponent: Option<Pubkey>)]
 pub struct InitializeWager<'info> {
     #[account(init, payer = player, space = Game::LEN, seeds = [b"game", game_seed.as_ref()], bump)]
     pub game: Account<'info, Game>,
