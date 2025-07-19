@@ -1,0 +1,33 @@
+use anchor_lang::prelude::*;
+
+#[error_code]
+pub enum GameError {
+    #[msg("The provided move is invalid or illegal.")]
+    InvalidMove,
+    #[msg("The game is not active.")]
+    GameNotActive,
+    #[msg("This game is not waiting for an opponent.")]
+    GameNotWaiting,
+    #[msg("It is not your turn to move.")]
+    NotYourTurn,
+    #[msg("A player cannot join their own game.")]
+    PlayerCannotJoinOwnGame,
+    #[msg("The FEN string stored on-chain is invalid.")]
+    InvalidFen,
+    #[msg("You are not a part of this game.")]
+    NotYourGame,
+    #[msg("You cannot claim victory yet.")]
+    CannotClaimVictory,
+    #[msg("Game has not ended yet.")]
+    GameNotFinishedOrTimedOut,
+
+    // Wagers
+    #[msg("You must provide a larger wager.")]
+    WagerTooSmall,
+    #[msg("You must provide a smaller wager.")]
+    WagerTooLarge,
+    #[msg("This game is not taking wagers.")]
+    NotAWageredGame,
+    #[msg("You must provide a wager to join.")]
+    IsAWageredGame,
+}

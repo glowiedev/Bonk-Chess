@@ -1,0 +1,92 @@
+use crate::errors::GameError;
+use crate::state::game::Game;
+use crate::{constants::*, state::game::GameStatus};
+use anchor_lang::prelude::*;
+use anchor_spl::token::{self, Mint, Token, TokenAccount, Transfer};
+use shakmaty::{fen::Fen, Chess, EnPassantMode};
+
+pub fn initialize(ctx: Context<Initialize>, game_seed: Pubkey) -> Result<()> {
+    let player = ctx.accounts.player.key();
+    let chess_board = Chess::new();
+    let game = &mut ctx.accounts.game;
+    game.player_white = player;
+    game.status = GameStatus::WaitingForOpponent;
+    game.seed = game_seed;
+    game.fen = Fen::from_position(chess_board, EnPassantMode::Always).to_string();
+    game.wager_amount = 0;
+    game.bump = ctx.bumps.game;
+
+    msg!("Creating Chess Game with {} as White.", player);
+
+    Ok(())
+}
+
+#[derive(Accounts)]
+#[instruction(game_seed: Pubkey)]
+pub struct Initialize<'info> {
+    #[account(init, payer = player, space = Game::LEN, seeds = [b"game", game_seed.as_ref()], bump)]
+    pub game: Account<'info, Game>,
+    #[account(mut)]
+    pub player: Signer<'info>,
+    pub system_program: Program<'info, System>,
+}
+
+pub fn initialize_wager(
+    ctx: Context<InitializeWager>,
+    game_seed: Pubkey,
+    wager_amount: u64,
+) -> Result<()> {
+    // Ensure Wager is more than or equal to 10k tokens.
+    require!(wager_amount >= 10000000000, GameError::WagerTooSmall);
+    // Ensure Wager is less than or equal to 1m tokens.
+    require!(wager_amount <= 1000000000000, GameError::WagerTooLarge);
+
+    let player = ctx.accounts.player.key();
+    let chess_board = Chess::new();
+    let game = &mut ctx.accounts.game;
+    game.status = GameStatus::WaitingForOpponent;
+    game.seed = game_seed;
+    game.fen = Fen::from_position(chess_board, EnPassantMode::Always).to_string();
+    game.wager_amount = wager_amount;
+    game.bump = ctx.bumps.game;
+    game.vault_bump = ctx.bumps.token_vault;
+
+    msg!("Creating Chess Game with {} as White.", player);
+
+    let cpi_accounts = Transfer {
+        from: ctx.accounts.player_token_account.to_account_info(),
+        to: ctx.accounts.token_vault.to_account_info(),
+        authority: ctx.accounts.player.to_account_info(),
+    };
+    token::transfer(
+        CpiContext::new(ctx.accounts.token_program.to_account_info(), cpi_accounts),
+        wager_amount,
+    )?;
+
+    msg!("Transfer wager of {} into vault.", wager_amount / 1000000);
+
+    Ok(())
+}
+
+#[derive(Accounts)]
+#[instruction(game_seed: Pubkey, wager_amount: u64)]
+pub struct InitializeWager<'info> {
+    #[account(init, payer = player, space = Game::LEN, seeds = [b"game", game_seed.as_ref()], bump)]
+    pub game: Account<'info, Game>,
+    #[account(mut)]
+    pub player: Signer<'info>,
+    #[account(
+        address = TOKEN_MINT
+    )]
+    pub wager_mint: Account<'info, Mint>,
+    #[account(init, payer = player, seeds = [b"vault", game.key().as_ref()], bump, token::mint = wager_mint, token::authority = game)]
+    pub token_vault: Account<'info, TokenAccount>,
+    #[account(
+            mut,
+            constraint = player_token_account.mint == wager_mint.key(),
+            constraint = player_token_account.owner == player.key()
+        )]
+    pub player_token_account: Account<'info, TokenAccount>,
+    pub token_program: Program<'info, Token>,
+    pub system_program: Program<'info, System>,
+}

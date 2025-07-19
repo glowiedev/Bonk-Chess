@@ -1,0 +1,29 @@
+use crate::constants::*;
+use anchor_lang::prelude::*;
+
+#[account]
+pub struct Game {
+    pub player_white: Pubkey,
+    pub player_black: Pubkey,
+    pub fen: String,
+    pub status: GameStatus,
+    pub last_move_timestamp: i64,
+    pub game_start_timestamp: i64,
+    pub wager_amount: u64,
+    pub seed: Pubkey,
+    pub bump: u8,
+    pub vault_bump: u8,
+}
+
+impl Game {
+    pub const LEN: usize = MAX_FEN_LENGTH;
+}
+
+#[derive(AnchorSerialize, AnchorDeserialize, Clone, PartialEq, Eq)]
+pub enum GameStatus {
+    WaitingForOpponent,
+    Active,
+    WhiteWon,
+    BlackWon,
+    Draw,
+}
