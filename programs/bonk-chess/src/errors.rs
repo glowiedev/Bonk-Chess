@@ -20,7 +20,8 @@ pub enum GameError {
     CannotClaimVictory,
     #[msg("Game has not ended yet.")]
     GameNotFinishedOrTimedOut,
-
+    #[msg("You are not the winner.")]
+    NotTheWinner,
     #[msg("You are not invited to this game.")]
     NotInvited,
 

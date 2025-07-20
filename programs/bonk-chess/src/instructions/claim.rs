@@ -1,0 +1,147 @@
+use crate::{
+    constants::TOKEN_MINT,
+    errors::GameError,
+    state::game::{Game, GameStatus},
+};
+use anchor_lang::prelude::*;
+use anchor_spl::token::{self, CloseAccount, Mint, Token, TokenAccount, Transfer};
+use shakmaty::{fen::Fen, Chess, Position};
+
+pub fn claim(ctx: Context<Claim>) -> Result<()> {
+    let claimant = ctx.accounts.claimant.key();
+    let game = &mut ctx.accounts.game;
+    require!(game.wager_amount != 0, GameError::NotAWageredGame);
+    if game.status == GameStatus::Active
+        && Clock::get()?.unix_timestamp - game.last_move_timestamp > 900
+    {
+        let current_board: Chess = Fen::from_ascii(game.fen.as_bytes())
+            .map_err(|_| error!(GameError::InvalidFen))
+            .map(|fen| {
+                fen.into_position(shakmaty::CastlingMode::Standard)
+                    .map_err(|_| error!(GameError::InvalidFen))
+                    .unwrap()
+            })
+            .unwrap();
+        let (winner, status) = match current_board.turn().is_white() {
+            true => ("Black won.", GameStatus::BlackWon),
+            false => ("White won.", GameStatus::WhiteWon),
+        };
+        game.status = status;
+        msg!("Game timed out. {}", winner);
+    }
+    require!(
+        game.status != GameStatus::Active,
+        GameError::GameNotFinishedOrTimedOut
+    );
+    require!(
+        (claimant == game.player_white) || (claimant == game.player_black),
+        GameError::NotYourGame
+    );
+    match game.status {
+        GameStatus::WaitingForOpponent => {
+            require_keys_eq!(claimant, game.player_white, GameError::NotYourGame);
+            msg!("Game Cancelled. Returning wager.");
+            token::transfer(
+                CpiContext::new(
+                    ctx.accounts.token_program.to_account_info(),
+                    Transfer {
+                        from: ctx.accounts.token_vault.to_account_info(),
+                        to: ctx.accounts.claimant_token_account.to_account_info(),
+                        authority: game.to_account_info(),
+                    },
+                ),
+                game.wager_amount,
+            )?;
+            token::close_account(CpiContext::new(
+                ctx.accounts.token_program.to_account_info(),
+                CloseAccount {
+                    account: ctx.accounts.token_vault.to_account_info(),
+                    destination: ctx.accounts.claimant.to_account_info(),
+                    authority: game.to_account_info(),
+                },
+            ))?;
+            msg!("Closed vault.");
+            game.status = GameStatus::Draw;
+            game.player_white = Pubkey::default();
+        }
+        GameStatus::WhiteWon | GameStatus::BlackWon => {
+            let winner = if game.status == GameStatus::WhiteWon {
+                game.player_white
+            } else {
+                game.player_black
+            };
+            require_keys_eq!(claimant, winner, GameError::NotTheWinner);
+            msg!("Victory claimed! Redeeming wager.");
+            token::transfer(
+                CpiContext::new(
+                    ctx.accounts.token_program.to_account_info(),
+                    Transfer {
+                        from: ctx.accounts.token_vault.to_account_info(),
+                        to: ctx.accounts.claimant_token_account.to_account_info(),
+                        authority: game.to_account_info(),
+                    },
+                ),
+                game.wager_amount.checked_mul(2).unwrap(),
+            )?;
+            token::close_account(CpiContext::new(
+                ctx.accounts.token_program.to_account_info(),
+                CloseAccount {
+                    account: ctx.accounts.token_vault.to_account_info(),
+                    destination: ctx.accounts.claimant.to_account_info(),
+                    authority: game.to_account_info(),
+                },
+            ))?;
+            msg!("Closed vault.");
+        }
+        GameStatus::Draw => {
+            msg!("Draw detected. Returning wager.");
+            token::transfer(
+                CpiContext::new(
+                    ctx.accounts.token_program.to_account_info(),
+                    Transfer {
+                        from: ctx.accounts.token_vault.to_account_info(),
+                        to: ctx.accounts.claimant_token_account.to_account_info(),
+                        authority: game.to_account_info(),
+                    },
+                ),
+                game.wager_amount,
+            )?;
+            if claimant == game.player_white {
+                game.player_white = Pubkey::default();
+            } else {
+                game.player_black = Pubkey::default();
+            }
+            if game.player_white == Pubkey::default() && game.player_black == Pubkey::default() {
+                token::close_account(CpiContext::new(
+                    ctx.accounts.token_program.to_account_info(),
+                    CloseAccount {
+                        account: ctx.accounts.token_vault.to_account_info(),
+                        destination: ctx.accounts.claimant.to_account_info(),
+                        authority: game.to_account_info(),
+                    },
+                ))?;
+                msg!("Both players have reclaimed their wager. Closed vault.");
+            }
+        }
+        _ => return err!(GameError::GameNotFinishedOrTimedOut),
+    }
+    Ok(())
+}
+
+#[derive(Accounts)]
+pub struct Claim<'info> {
+    #[account(mut, seeds = [b"game", game.seed.as_ref()], bump = game.bump)]
+    pub game: Account<'info, Game>,
+    #[account(mut)]
+    pub claimant: Signer<'info>,
+    #[account(
+        address = TOKEN_MINT
+    )]
+    pub wager_mint: Account<'info, Mint>,
+    #[account(mut, seeds = [b"vault", game.key().as_ref()], bump = game.vault_bump, token::mint = wager_mint, token::authority = game)]
+    pub token_vault: Account<'info, TokenAccount>,
+    #[account(mut, constraint = claimant_token_account.owner == claimant.key(), constraint = claimant_token_account.mint == wager_mint.key())]
+    pub claimant_token_account: Account<'info, TokenAccount>,
+    pub token_program: Program<'info, Token>,
+    pub system_program: Program<'info, System>,
+}
