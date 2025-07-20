@@ -33,54 +33,25 @@ pub fn claim(ctx: Context<Claim>) -> Result<()> {
         game.status != GameStatus::Active,
         GameError::GameNotFinishedOrTimedOut
     );
-    if game.status == GameStatus::WaitingForOpponent {
-        require_keys_eq!(claimant, game.player_white, GameError::NotYourGame);
-        game.status = GameStatus::Draw;
-        token::transfer(
-            CpiContext::new(
-                ctx.accounts.token_program.to_account_info(),
-                Transfer {
-                    from: ctx.accounts.token_vault.to_account_info(),
-                    to: ctx.accounts.claimant_token_account.to_account_info(),
-                    authority: game.to_account_info(),
-                },
-            ),
-            game.wager_amount,
-        )?;
-        msg!("Game Cancelled. Wager returned.");
-        token::close_account(CpiContext::new(
-            ctx.accounts.token_program.to_account_info(),
-            CloseAccount {
-                account: ctx.accounts.token_vault.to_account_info(),
-                destination: ctx.accounts.claimant.to_account_info(),
-                authority: game.to_account_info(),
-            },
-        ))?;
-        game.player_white = Pubkey::default();
-        msg!("Vault closed.");
-    } else {
-        require!(
-            (claimant == game.player_white) || (claimant == game.player_black),
-            GameError::NotYourGame
-        );
-        token::transfer(
-            CpiContext::new(
-                ctx.accounts.token_program.to_account_info(),
-                Transfer {
-                    from: ctx.accounts.token_vault.to_account_info(),
-                    to: ctx.accounts.claimant_token_account.to_account_info(),
-                    authority: game.to_account_info(),
-                },
-            ),
-            game.wager_amount,
-        )?;
-        msg!("Wager redeemed.");
-        if claimant == game.player_white {
-            game.player_white = Pubkey::default();
-        } else {
-            game.player_black = Pubkey::default();
-        }
-        if (Pubkey::default() == game.player_white) && (Pubkey::default() == game.player_black) {
+    require!(
+        (claimant == game.player_white) || (claimant == game.player_black),
+        GameError::NotYourGame
+    );
+    match game.status {
+        GameStatus::WaitingForOpponent => {
+            require_keys_eq!(claimant, game.player_white, GameError::NotYourGame);
+            msg!("Game Cancelled. Returning wager.");
+            token::transfer(
+                CpiContext::new(
+                    ctx.accounts.token_program.to_account_info(),
+                    Transfer {
+                        from: ctx.accounts.token_vault.to_account_info(),
+                        to: ctx.accounts.claimant_token_account.to_account_info(),
+                        authority: game.to_account_info(),
+                    },
+                ),
+                game.wager_amount,
+            )?;
             token::close_account(CpiContext::new(
                 ctx.accounts.token_program.to_account_info(),
                 CloseAccount {
@@ -89,8 +60,70 @@ pub fn claim(ctx: Context<Claim>) -> Result<()> {
                     authority: game.to_account_info(),
                 },
             ))?;
-            msg!("Vault closed.");
+            msg!("Closed vault.");
+            game.status = GameStatus::Draw;
+            game.player_white = Pubkey::default();
         }
+        GameStatus::WhiteWon | GameStatus::BlackWon => {
+            let winner = if game.status == GameStatus::WhiteWon {
+                game.player_white
+            } else {
+                game.player_black
+            };
+            require_keys_eq!(claimant, winner, GameError::NotTheWinner);
+            msg!("Victory claimed! Redeeming wager.");
+            token::transfer(
+                CpiContext::new(
+                    ctx.accounts.token_program.to_account_info(),
+                    Transfer {
+                        from: ctx.accounts.token_vault.to_account_info(),
+                        to: ctx.accounts.claimant_token_account.to_account_info(),
+                        authority: game.to_account_info(),
+                    },
+                ),
+                game.wager_amount.checked_mul(2).unwrap(),
+            )?;
+            token::close_account(CpiContext::new(
+                ctx.accounts.token_program.to_account_info(),
+                CloseAccount {
+                    account: ctx.accounts.token_vault.to_account_info(),
+                    destination: ctx.accounts.claimant.to_account_info(),
+                    authority: game.to_account_info(),
+                },
+            ))?;
+            msg!("Closed vault.");
+        }
+        GameStatus::Draw => {
+            msg!("Draw detected. Returning wager.");
+            token::transfer(
+                CpiContext::new(
+                    ctx.accounts.token_program.to_account_info(),
+                    Transfer {
+                        from: ctx.accounts.token_vault.to_account_info(),
+                        to: ctx.accounts.claimant_token_account.to_account_info(),
+                        authority: game.to_account_info(),
+                    },
+                ),
+                game.wager_amount,
+            )?;
+            if claimant == game.player_white {
+                game.player_white = Pubkey::default();
+            } else {
+                game.player_black = Pubkey::default();
+            }
+            if game.player_white == Pubkey::default() && game.player_black == Pubkey::default() {
+                token::close_account(CpiContext::new(
+                    ctx.accounts.token_program.to_account_info(),
+                    CloseAccount {
+                        account: ctx.accounts.token_vault.to_account_info(),
+                        destination: ctx.accounts.claimant.to_account_info(),
+                        authority: game.to_account_info(),
+                    },
+                ))?;
+                msg!("Both players have reclaimed their wager. Closed vault.");
+            }
+        }
+        _ => return err!(GameError::GameNotFinishedOrTimedOut),
     }
     Ok(())
 }

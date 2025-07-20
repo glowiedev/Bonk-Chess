@@ -1,9 +1,12 @@
+#![allow(unexpected_cfgs)]
+
 pub mod constants;
 pub mod errors;
 pub mod instructions;
 pub mod state;
 
 use anchor_lang::prelude::*;
+use instructions::claim::*;
 use instructions::initialize::*;
 use instructions::join::*;
 use instructions::move_piece::*;
@@ -41,5 +44,9 @@ pub mod bonk_chess {
 
     pub fn move_piece(ctx: Context<Move>, fen: String) -> Result<()> {
         instructions::move_piece::move_piece(ctx, fen)
+    }
+
+    pub fn claim(ctx: Context<Claim>) -> Result<()> {
+        instructions::claim::claim(ctx)
     }
 }
