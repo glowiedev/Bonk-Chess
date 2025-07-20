@@ -1,8 +1,9 @@
 use crate::constants::TOKEN_MINT;
 use crate::errors::GameError;
 use crate::state::game::{Game, GameStatus};
+use crate::util::distribution::calculate_distribution_amounts;
 use anchor_lang::prelude::*;
-use anchor_spl::token::{self, Mint, Token, TokenAccount, Transfer};
+use anchor_spl::token::{self, Burn, Mint, Token, TokenAccount, Transfer};
 
 pub fn join(ctx: Context<Join>) -> Result<()> {
     let player = ctx.accounts.player.key();
@@ -55,14 +56,39 @@ pub fn join_wager(ctx: Context<JoinWager>) -> Result<()> {
     game.status = GameStatus::Active;
     game.game_start_timestamp = Clock::get()?.unix_timestamp;
     msg!("Joining Chess Game as Black.");
-    let cpi_accounts = Transfer {
-        from: ctx.accounts.player_token_account.to_account_info(),
-        to: ctx.accounts.token_vault.to_account_info(),
-        authority: ctx.accounts.player.to_account_info(),
-    };
+    let (burn_amount, prize_amount) = calculate_distribution_amounts(game.wager_amount);
     token::transfer(
-        CpiContext::new(ctx.accounts.token_program.to_account_info(), cpi_accounts),
-        game.wager_amount,
+        CpiContext::new(
+            ctx.accounts.token_program.to_account_info(),
+            Transfer {
+                from: ctx.accounts.player_token_account.to_account_info(),
+                to: ctx.accounts.token_vault.to_account_info(),
+                authority: ctx.accounts.player.to_account_info(),
+            },
+        ),
+        game.wager_amount - (burn_amount + prize_amount),
+    )?;
+    token::transfer(
+        CpiContext::new(
+            ctx.accounts.token_program.to_account_info(),
+            Transfer {
+                from: ctx.accounts.player_token_account.to_account_info(),
+                to: ctx.accounts.prize_pool.to_account_info(),
+                authority: ctx.accounts.player.to_account_info(),
+            },
+        ),
+        prize_amount,
+    )?;
+    token::burn(
+        CpiContext::new(
+            ctx.accounts.token_program.to_account_info(),
+            Burn {
+                mint: ctx.accounts.wager_mint.to_account_info(),
+                from: ctx.accounts.player_token_account.to_account_info(),
+                authority: ctx.accounts.player.to_account_info(),
+            },
+        ),
+        burn_amount,
     )?;
     msg!("Transfer wager into vault.");
     Ok(())
@@ -78,6 +104,8 @@ pub struct JoinWager<'info> {
         address = TOKEN_MINT
     )]
     pub wager_mint: Account<'info, Mint>,
+    #[account(mut, seeds = [b"prize", wager_mint.key().as_ref()], bump, token::mint = wager_mint, token::authority = prize_pool)]
+    pub prize_pool: Account<'info, TokenAccount>,
     #[account(mut, seeds = [b"vault", game.key().as_ref()], bump = game.vault_bump, token::mint = wager_mint, token::authority = game)]
     pub token_vault: Account<'info, TokenAccount>,
     #[account(

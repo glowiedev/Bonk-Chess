@@ -2,6 +2,7 @@ use crate::{
     constants::TOKEN_MINT,
     errors::GameError,
     state::game::{Game, GameStatus},
+    util::distribution::calculate_distribution_amounts,
 };
 use anchor_lang::prelude::*;
 use anchor_spl::token::{self, CloseAccount, Mint, Token, TokenAccount, Transfer};
@@ -37,6 +38,8 @@ pub fn claim(ctx: Context<Claim>) -> Result<()> {
         (claimant == game.player_white) || (claimant == game.player_black),
         GameError::NotYourGame
     );
+    let wager_amount = calculate_distribution_amounts(game.wager_amount);
+    let wager_amount = game.wager_amount - (wager_amount.0 + wager_amount.1);
     match game.status {
         GameStatus::WaitingForOpponent => {
             require_keys_eq!(claimant, game.player_white, GameError::NotYourGame);
@@ -50,7 +53,7 @@ pub fn claim(ctx: Context<Claim>) -> Result<()> {
                         authority: game.to_account_info(),
                     },
                 ),
-                game.wager_amount,
+                wager_amount,
             )?;
             token::close_account(CpiContext::new(
                 ctx.accounts.token_program.to_account_info(),
@@ -81,7 +84,7 @@ pub fn claim(ctx: Context<Claim>) -> Result<()> {
                         authority: game.to_account_info(),
                     },
                 ),
-                game.wager_amount.checked_mul(2).unwrap(),
+                wager_amount.checked_mul(2).unwrap(),
             )?;
             token::close_account(CpiContext::new(
                 ctx.accounts.token_program.to_account_info(),
@@ -104,7 +107,7 @@ pub fn claim(ctx: Context<Claim>) -> Result<()> {
                         authority: game.to_account_info(),
                     },
                 ),
-                game.wager_amount,
+                wager_amount,
             )?;
             if claimant == game.player_white {
                 game.player_white = Pubkey::default();

@@ -4,6 +4,7 @@ pub mod constants;
 pub mod errors;
 pub mod instructions;
 pub mod state;
+pub mod util;
 
 use anchor_lang::prelude::*;
 use instructions::claim::*;
