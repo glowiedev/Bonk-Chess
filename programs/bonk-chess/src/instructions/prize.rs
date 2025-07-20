@@ -1,7 +1,7 @@
 use anchor_lang::prelude::*;
 use anchor_spl::token::{Mint, Token, TokenAccount};
 
-use crate::constants::TOKEN_MINT;
+use crate::{constants::TOKEN_MINT, errors::PrizeError};
 
 pub fn initialize_prize(ctx: Context<InitializePrize>) -> Result<()> {
     msg!("Prize pool token account created!");
@@ -21,4 +21,17 @@ pub struct InitializePrize<'info> {
     pub payer: Signer<'info>,
     pub token_program: Program<'info, Token>,
     pub system_program: Program<'info, System>,
+}
+
+pub fn distribute_prize(_: Context<DistributePrize>) -> Result<()> {
+    Ok(())
+}
+
+#[derive(Accounts)]
+pub struct DistributePrize<'info> {
+    pub authority: Signer<'info>,
+    #[account(
+        constraint = chess_program.upgrade_authority_address == Some(authority.key()) @ PrizeError::InvalidAuthority
+    )]
+    pub chess_program: Account<'info, ProgramData>,
 }

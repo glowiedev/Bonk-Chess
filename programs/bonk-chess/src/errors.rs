@@ -35,3 +35,11 @@ pub enum GameError {
     #[msg("You must provide a wager to join.")]
     IsAWageredGame,
 }
+
+#[error_code]
+pub enum PrizeError {
+    #[msg("The winners were not submitted in descending order of score.")]
+    WinnersNotInOrder,
+    #[msg("The signer is not the program's upgrade authority.")]
+    InvalidAuthority,
+}
