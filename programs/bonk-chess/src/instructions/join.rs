@@ -78,6 +78,8 @@ pub struct JoinWager<'info> {
         address = TOKEN_MINT
     )]
     pub wager_mint: Account<'info, Mint>,
+    #[account(mut, seeds = [b"prize", wager_mint.key().as_ref()], bump, token::mint = wager_mint, token::authority = prize_pool)]
+    pub prize_pool: Account<'info, TokenAccount>,
     #[account(mut, seeds = [b"vault", game.key().as_ref()], bump = game.vault_bump, token::mint = wager_mint, token::authority = game)]
     pub token_vault: Account<'info, TokenAccount>,
     #[account(
