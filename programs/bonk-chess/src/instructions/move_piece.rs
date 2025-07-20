@@ -5,11 +5,11 @@ use anchor_lang::prelude::*;
 use shakmaty::{fen::Fen, Chess, Color, Outcome, Position};
 
 pub fn move_piece(ctx: Context<Move>, fen: String) -> Result<()> {
-    let player = ctx.accounts.player.key();
+    let delegate = ctx.accounts.delegate.key();
     let game = &mut ctx.accounts.game;
     require!(game.status == GameStatus::Active, GameError::GameNotActive);
     require!(
-        player == game.player_white || player == game.player_black,
+        delegate == game.player_white_delegate || delegate == game.player_black_delegate,
         GameError::NotYourGame
     );
     let current_board: Chess = Fen::from_ascii(game.fen.as_bytes())
@@ -21,8 +21,8 @@ pub fn move_piece(ctx: Context<Move>, fen: String) -> Result<()> {
         })
         .unwrap();
     require!(
-        (current_board.turn().is_white() && player == game.player_white)
-            || (current_board.turn().is_black() && player == game.player_black),
+        (current_board.turn().is_white() && delegate == game.player_white_delegate)
+            || (current_board.turn().is_black() && delegate == game.player_black_delegate),
         GameError::NotYourTurn
     );
     let input_board: Chess = Fen::from_ascii(fen.as_bytes())
@@ -64,11 +64,10 @@ pub fn move_piece(ctx: Context<Move>, fen: String) -> Result<()> {
 pub struct Move<'info> {
     #[account(mut, seeds = [b"game", game.seed.as_ref()], bump = game.bump)]
     pub game: Account<'info, Game>,
-    #[account(mut, seeds = [b"rating", player.key().as_ref()], bump = rating.bump)]
-    pub rating: Account<'info, Rating>,
+    #[account(mut, seeds = [b"rating", game.player_white.key().as_ref()], bump = rating_white.bump)]
+    pub rating_white: Account<'info, Rating>,
+    #[account(mut, seeds = [b"rating", game.player_black.key().as_ref()], bump = rating_black.bump)]
+    pub rating_black: Account<'info, Rating>,
     #[account(mut)]
-    pub player: Signer<'info>,
-    #[account(mut, seeds = [b"rating", opponent.key().as_ref()], bump = opponent_rating.bump)]
-    pub opponent_rating: Account<'info, Rating>,
-    pub opponent: UncheckedAccount<'info>,
+    pub delegate: Signer<'info>,
 }

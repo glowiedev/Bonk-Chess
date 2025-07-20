@@ -23,6 +23,7 @@ pub fn join(ctx: Context<Join>) -> Result<()> {
         GameError::PlayerCannotJoinOwnGame
     );
     game.player_black = player;
+    game.player_black_delegate = player;
     game.status = GameStatus::Active;
     game.game_start_timestamp = Clock::get()?.unix_timestamp;
     msg!("Joining Chess Game as Black.");
@@ -56,6 +57,7 @@ pub fn join_wager(ctx: Context<JoinWager>) -> Result<()> {
         GameError::PlayerCannotJoinOwnGame
     );
     game.player_black = player;
+    game.player_black_delegate = player;
     game.status = GameStatus::Active;
     game.game_start_timestamp = Clock::get()?.unix_timestamp;
     msg!("Joining Chess Game as Black.");

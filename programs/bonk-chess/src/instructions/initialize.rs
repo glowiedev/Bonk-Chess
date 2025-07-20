@@ -19,6 +19,7 @@ pub fn initialize(
     let chess_board = Chess::new();
     let game = &mut ctx.accounts.game;
     game.player_white = player;
+    game.player_white_delegate = player;
     game.opponent = opponent;
     game.status = GameStatus::WaitingForOpponent;
     game.seed = game_seed;
@@ -60,6 +61,7 @@ pub fn initialize_wager(
     let chess_board = Chess::new();
     let game = &mut ctx.accounts.game;
     game.player_white = player;
+    game.player_white_delegate = player;
     game.opponent = opponent;
     game.status = GameStatus::WaitingForOpponent;
     game.seed = game_seed;
