@@ -19,6 +19,10 @@ pub struct InitializePrize<'info> {
     pub prize_pool: Account<'info, TokenAccount>,
     #[account(mut)]
     pub payer: Signer<'info>,
+    #[account(
+        constraint = chess_program.upgrade_authority_address == Some(payer.key()) @ PrizeError::InvalidAuthority
+    )]
+    pub chess_program: Account<'info, ProgramData>,
     pub token_program: Program<'info, Token>,
     pub system_program: Program<'info, System>,
 }
