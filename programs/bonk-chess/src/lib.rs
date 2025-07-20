@@ -6,6 +6,7 @@ pub mod state;
 use anchor_lang::prelude::*;
 use instructions::initialize::*;
 use instructions::join::*;
+use instructions::move_piece::*;
 
 declare_id!("bonkFP751RA7FYmw9rhTwT1ory1NqrG8Ku6SXbfsU5L");
 
@@ -36,5 +37,9 @@ pub mod bonk_chess {
 
     pub fn join_wager(ctx: Context<JoinWager>) -> Result<()> {
         instructions::join::join_wager(ctx)
+    }
+
+    pub fn move_piece(ctx: Context<Move>, fen: String) -> Result<()> {
+        instructions::move_piece::move_piece(ctx, fen)
     }
 }

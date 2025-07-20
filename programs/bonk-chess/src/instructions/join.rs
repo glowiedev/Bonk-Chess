@@ -23,7 +23,7 @@ pub fn join(ctx: Context<Join>) -> Result<()> {
     game.player_black = player;
     game.status = GameStatus::Active;
     game.game_start_timestamp = Clock::get()?.unix_timestamp;
-    msg!("Joining Chess Game with {} as Black.", player);
+    msg!("Joining Chess Game as Black.");
     Ok(())
 }
 
@@ -54,7 +54,7 @@ pub fn join_wager(ctx: Context<JoinWager>) -> Result<()> {
     game.player_black = player;
     game.status = GameStatus::Active;
     game.game_start_timestamp = Clock::get()?.unix_timestamp;
-    msg!("Joining Chess Game with {} as Black.", player);
+    msg!("Joining Chess Game as Black.");
     let cpi_accounts = Transfer {
         from: ctx.accounts.player_token_account.to_account_info(),
         to: ctx.accounts.token_vault.to_account_info(),
@@ -64,10 +64,7 @@ pub fn join_wager(ctx: Context<JoinWager>) -> Result<()> {
         CpiContext::new(ctx.accounts.token_program.to_account_info(), cpi_accounts),
         game.wager_amount,
     )?;
-    msg!(
-        "Transfer wager of {} into vault.",
-        game.wager_amount / 1000000
-    );
+    msg!("Transfer wager into vault.");
     Ok(())
 }
 
