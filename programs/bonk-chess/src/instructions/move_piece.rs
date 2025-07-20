@@ -1,5 +1,6 @@
 use crate::errors::GameError;
 use crate::state::game::{Game, GameStatus};
+use crate::state::rating::Rating;
 use anchor_lang::prelude::*;
 use shakmaty::{fen::Fen, Chess, Color, Outcome, Position};
 
@@ -63,6 +64,11 @@ pub fn move_piece(ctx: Context<Move>, fen: String) -> Result<()> {
 pub struct Move<'info> {
     #[account(mut, seeds = [b"game", game.seed.as_ref()], bump = game.bump)]
     pub game: Account<'info, Game>,
+    #[account(mut, seeds = [b"rating", player.key().as_ref()], bump = rating.bump)]
+    pub rating: Account<'info, Rating>,
     #[account(mut)]
     pub player: Signer<'info>,
+    #[account(mut, seeds = [b"rating", opponent.key().as_ref()], bump = opponent_rating.bump)]
+    pub opponent_rating: Account<'info, Rating>,
+    pub opponent: UncheckedAccount<'info>,
 }
