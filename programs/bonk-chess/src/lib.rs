@@ -8,9 +8,12 @@ pub mod util;
 
 use anchor_lang::prelude::*;
 use instructions::claim::*;
+use instructions::claim::*;
 use instructions::initialize::*;
 use instructions::join::*;
 use instructions::move_piece::*;
+use instructions::prize::*;
+use instructions::profile::*;
 
 declare_id!("bonkFP751RA7FYmw9rhTwT1ory1NqrG8Ku6SXbfsU5L");
 
@@ -49,5 +52,21 @@ pub mod bonk_chess {
 
     pub fn claim(ctx: Context<Claim>) -> Result<()> {
         instructions::claim::claim(ctx)
+    }
+
+    pub fn initialize_profile(ctx: Context<InitializeProfile>) -> Result<()> {
+        instructions::profile::initialize_profile(ctx)
+    }
+
+    pub fn update_handle(ctx: Context<UpdateHandle>, handle: String) -> Result<()> {
+        instructions::profile::update_handle(ctx, handle)
+    }
+
+    pub fn initialize_prize(ctx: Context<InitializePrize>) -> Result<()> {
+        instructions::prize::initialize_prize(ctx)
+    }
+
+    pub fn distribute_prize(ctx: Context<DistributePrize>) -> Result<()> {
+        instructions::prize::distribute_prize(ctx)
     }
 }

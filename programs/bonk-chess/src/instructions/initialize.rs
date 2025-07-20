@@ -1,5 +1,6 @@
 use crate::errors::GameError;
 use crate::state::game::Game;
+use crate::state::rating::Rating;
 use crate::util::distribution::calculate_distribution_amounts;
 use crate::{constants::*, state::game::GameStatus};
 use anchor_lang::prelude::*;
@@ -35,6 +36,8 @@ pub fn initialize(
 pub struct Initialize<'info> {
     #[account(init, payer = player, space = Game::LEN, seeds = [b"game", game_seed.as_ref()], bump)]
     pub game: Account<'info, Game>,
+    #[account(mut, seeds = [b"rating", player.key().as_ref()], bump = rating.bump)]
+    pub rating: Account<'info, Rating>,
     #[account(mut)]
     pub player: Signer<'info>,
     pub system_program: Program<'info, System>,
@@ -108,6 +111,8 @@ pub fn initialize_wager(
 pub struct InitializeWager<'info> {
     #[account(init, payer = player, space = Game::LEN, seeds = [b"game", game_seed.as_ref()], bump)]
     pub game: Account<'info, Game>,
+    #[account(mut, seeds = [b"rating", player.key().as_ref()], bump = rating.bump)]
+    pub rating: Account<'info, Rating>,
     #[account(mut)]
     pub player: Signer<'info>,
     #[account(

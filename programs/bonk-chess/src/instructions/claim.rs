@@ -1,7 +1,10 @@
 use crate::{
     constants::TOKEN_MINT,
     errors::GameError,
-    state::game::{Game, GameStatus},
+    state::{
+        game::{Game, GameStatus},
+        rating::Rating,
+    },
     util::distribution::calculate_distribution_amounts,
 };
 use anchor_lang::prelude::*;
@@ -135,8 +138,13 @@ pub fn claim(ctx: Context<Claim>) -> Result<()> {
 pub struct Claim<'info> {
     #[account(mut, seeds = [b"game", game.seed.as_ref()], bump = game.bump)]
     pub game: Account<'info, Game>,
+    #[account(mut, seeds = [b"rating", claimant.key().as_ref()], bump = rating.bump)]
+    pub rating: Account<'info, Rating>,
     #[account(mut)]
     pub claimant: Signer<'info>,
+    #[account(mut, seeds = [b"rating", opponent.key().as_ref()], bump = opponent_rating.bump)]
+    pub opponent_rating: Account<'info, Rating>,
+    pub opponent: UncheckedAccount<'info>,
     #[account(
         address = TOKEN_MINT
     )]

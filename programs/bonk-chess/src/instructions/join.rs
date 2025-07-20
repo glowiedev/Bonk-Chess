@@ -1,6 +1,7 @@
 use crate::constants::TOKEN_MINT;
 use crate::errors::GameError;
 use crate::state::game::{Game, GameStatus};
+use crate::state::rating::Rating;
 use crate::util::distribution::calculate_distribution_amounts;
 use anchor_lang::prelude::*;
 use anchor_spl::token::{self, Burn, Mint, Token, TokenAccount, Transfer};
@@ -32,6 +33,8 @@ pub fn join(ctx: Context<Join>) -> Result<()> {
 pub struct Join<'info> {
     #[account(mut, seeds = [b"game", game.seed.as_ref()], bump = game.bump)]
     pub game: Account<'info, Game>,
+    #[account(mut, seeds = [b"rating", player.key().as_ref()], bump = rating.bump)]
+    pub rating: Account<'info, Rating>,
     #[account(mut)]
     pub player: Signer<'info>,
 }
@@ -98,6 +101,8 @@ pub fn join_wager(ctx: Context<JoinWager>) -> Result<()> {
 pub struct JoinWager<'info> {
     #[account(mut, seeds = [b"game", game.seed.as_ref()], bump = game.bump)]
     pub game: Account<'info, Game>,
+    #[account(mut, seeds = [b"rating", player.key().as_ref()], bump = rating.bump)]
+    pub rating: Account<'info, Rating>,
     #[account(mut)]
     pub player: Signer<'info>,
     #[account(
