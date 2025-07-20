@@ -21,6 +21,9 @@ pub enum GameError {
     #[msg("Game has not ended yet.")]
     GameNotFinishedOrTimedOut,
 
+    #[msg("You are not invited to this game.")]
+    NotInvited,
+
     // Wagers
     #[msg("You must provide a larger wager.")]
     WagerTooSmall,

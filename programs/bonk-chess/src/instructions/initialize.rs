@@ -11,6 +11,9 @@ pub fn initialize(
     opponent: Option<Pubkey>,
 ) -> Result<()> {
     let player = ctx.accounts.player.key();
+    if let Some(opponent) = opponent {
+        require_keys_neq!(opponent, player, GameError::PlayerCannotJoinOwnGame);
+    }
     let chess_board = Chess::new();
     let game = &mut ctx.accounts.game;
     game.player_white = player;
@@ -46,7 +49,6 @@ pub fn initialize_wager(
     require!(wager_amount >= 10000000000, GameError::WagerTooSmall);
     // Ensure Wager is less than or equal to 1m tokens.
     require!(wager_amount <= 1000000000000, GameError::WagerTooLarge);
-
     let player = ctx.accounts.player.key();
     let chess_board = Chess::new();
     let game = &mut ctx.accounts.game;
@@ -58,9 +60,7 @@ pub fn initialize_wager(
     game.wager_amount = wager_amount;
     game.bump = ctx.bumps.game;
     game.vault_bump = ctx.bumps.token_vault;
-
     msg!("Creating Chess Game with {} as White.", player);
-
     let cpi_accounts = Transfer {
         from: ctx.accounts.player_token_account.to_account_info(),
         to: ctx.accounts.token_vault.to_account_info(),
@@ -70,9 +70,7 @@ pub fn initialize_wager(
         CpiContext::new(ctx.accounts.token_program.to_account_info(), cpi_accounts),
         wager_amount,
     )?;
-
     msg!("Transfer wager of {} into vault.", wager_amount / 1000000);
-
     Ok(())
 }
 
