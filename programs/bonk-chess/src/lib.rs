@@ -8,7 +8,6 @@ pub mod util;
 
 use anchor_lang::prelude::*;
 use instructions::claim::*;
-use instructions::claim::*;
 use instructions::initialize::*;
 use instructions::join::*;
 use instructions::move_piece::*;
