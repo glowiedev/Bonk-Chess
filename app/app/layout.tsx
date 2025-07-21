@@ -57,10 +57,10 @@ export default function RootLayout({
           <div className="h-[1px] w-full bg-[#BFBFBF] dark:opacity-20" />
           <main>{children}</main>
           <footer className="relative flex flex-row items-end max-w-[1444px] mx-auto py-4 mt-16">
-            <div className="mx-auto lg:mx-0 flex flex-col">
+            <Link href={"/"} className="mx-auto lg:mx-0 flex flex-col">
               <Image
                 priority={true}
-                className="w-20"
+                className="w-28"
                 src={"/images/transparent.png"}
                 width={500}
                 height={500}
@@ -72,7 +72,7 @@ export default function RootLayout({
               <span className="text-white font-light text-sm">
                 © 2025 Bonk Chess. All rights reserved.
               </span>
-            </div>
+            </Link>
             <div className="hidden lg:flex lg:absolute lg:left-1/2 lg:-translate-x-1/2 flex-row justify-between gap-x-32">
               <a
                 href="https://dexscreener.com/solana/C5uNXuqj3LecWoCXKwKaELyVJjQyUcPMGFxWcUwkbonk"

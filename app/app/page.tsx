@@ -1,6 +1,6 @@
 import { Button } from "@/components/Button";
 import ClickCopy from "@/components/ClickCopy";
-import GameChessboard from "@/components/GameChessboard";
+import BaseChessboard from "@/components/BaseChessboard";
 import Bonkbot from "@/icons/Bonkbot";
 import HandPawn from "@/icons/HandPawn";
 import Handshake from "@/icons/Handshake";
@@ -12,7 +12,7 @@ export default async function Home() {
       {/* Board + Play Now */}
       <section className="mx-0 md:mx-auto flex flex-row gap-y-12 justify-center max-w-7xl mt-2 sm:mt-4 md:mt-12 px-6 lg:px-8 py-8">
         <div className="invisible sm:visible max-w-0 mx-0 sm:mx-auto md:max-w-[400px] lg:max-w-[500px] cursor-pointer">
-          <GameChessboard />
+          <BaseChessboard />
         </div>
         <div className="mx-auto flex flex-col items-center">
           <h1 className="mx-auto text-white font-extrabold text-3xl text-center w-3/4 sm:w-full mb-8">

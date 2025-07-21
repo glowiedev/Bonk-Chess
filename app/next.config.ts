@@ -1,9 +1,13 @@
 import type { NextConfig } from "next";
+import { URL } from "url";
 
 const nextConfig: NextConfig = {
-  /* config options here */
   images: {
-    domains: ["letsbonk.fun"],
+    remotePatterns: [
+      {
+        hostname: "letsbonk.fun",
+      },
+    ],
   },
 };
 

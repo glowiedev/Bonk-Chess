@@ -3,7 +3,7 @@
 import { customPieces } from "@/lib/utils";
 import { Chessboard, ChessboardOptions, defaultPieces } from "react-chessboard";
 
-export default function GameChessboard({
+export default function BaseChessboard({
   options,
 }: {
   options?: ChessboardOptions;
