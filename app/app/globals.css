@@ -16,9 +16,10 @@
 }
 
 .wallet-adapter-button {
-  @apply relative isolate inline-flex items-center justify-center gap-x-2 rounded-sm border text-base/6 font-semibold;
-  @apply px-[calc(theme(spacing.3.5)-1px)] py-[calc(theme(spacing.2.5)-1px)] sm:px-[calc(theme(spacing.3)-1px)] sm:py-[calc(theme(spacing.1.5)-1px)] sm:text-sm/6;
-
+  @apply relative isolate inline-flex items-center justify-center gap-x-2 rounded-sm text-base/6 font-semibold;
+  @apply sm:text-sm/6;
+  padding: 0 12px !important;
+  height: 42px !important;
   color: white;
   border-color: transparent;
   background-color: var(--btn-border);
@@ -51,7 +52,8 @@
 
 .wallet-adapter-button-start-icon,
 .wallet-adapter-button-end-icon {
-  @apply -mx-0.5 my-0.5 h-5 w-5 shrink-0 self-center sm:my-1 sm:h-4 sm:w-4;
+  @apply my-0.5 h-5 w-5 shrink-0 self-center sm:my-1 sm:h-4 sm:w-4;
+  margin-right: 0px !important;
 }
 
 .wallet-adapter-dropdown-list {

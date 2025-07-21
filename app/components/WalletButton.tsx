@@ -21,9 +21,9 @@ export default function WalletButton() {
     <div className="inline-block">
       <WalletMultiButton>
         {publicKey ? (
-          shortenAddress(publicKey)
+          <span className="ml-1">{shortenAddress(publicKey)}</span>
         ) : (
-          <div className="flex items-center gap-x-4">
+          <div className="flex items-center gap-x-2">
             <WalletIcon className="w-6" />
             <span>Connect Wallet</span>
           </div>
