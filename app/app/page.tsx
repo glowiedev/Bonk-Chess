@@ -4,7 +4,7 @@ import Bonkbot from "@/icons/Bonkbot";
 import HandPawn from "@/icons/HandPawn";
 import Handshake from "@/icons/Handshake";
 
-export default function Home() {
+export default async function Home() {
   return (
     <>
       {/* Board + Play Now */}
