@@ -8,7 +8,7 @@ pub mod util;
 
 use anchor_lang::prelude::*;
 use instructions::claim::*;
-use instructions::claim::*;
+use instructions::delegate::*;
 use instructions::initialize::*;
 use instructions::join::*;
 use instructions::move_piece::*;
@@ -52,6 +52,10 @@ pub mod bonk_chess {
 
     pub fn claim(ctx: Context<Claim>) -> Result<()> {
         instructions::claim::claim(ctx)
+    }
+
+    pub fn update_delegate(ctx: Context<UpdateDelegate>, delegate: Pubkey) -> Result<()> {
+        instructions::delegate::update_delegate(ctx, delegate)
     }
 
     pub fn initialize_profile(ctx: Context<InitializeProfile>) -> Result<()> {

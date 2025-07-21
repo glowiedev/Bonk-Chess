@@ -4,7 +4,9 @@ use anchor_lang::prelude::*;
 #[account]
 pub struct Game {
     pub player_white: Pubkey,
+    pub player_white_delegate: Pubkey,
     pub player_black: Pubkey,
+    pub player_black_delegate: Pubkey,
     pub opponent: Option<Pubkey>,
     pub fen: String,
     pub status: GameStatus,
@@ -18,6 +20,8 @@ pub struct Game {
 
 impl Game {
     pub const LEN: usize = DISCRIMINATOR_LENGTH
+        + PUBLIC_KEY_LENGTH
+        + PUBLIC_KEY_LENGTH
         + PUBLIC_KEY_LENGTH
         + PUBLIC_KEY_LENGTH
         + MAX_FEN_LENGTH

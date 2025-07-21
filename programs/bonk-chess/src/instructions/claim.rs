@@ -38,7 +38,8 @@ pub fn claim(ctx: Context<Claim>) -> Result<()> {
         GameError::GameNotFinishedOrTimedOut
     );
     require!(
-        (claimant == game.player_white) || (claimant == game.player_black),
+        (claimant == game.player_white && game.player_white_delegate != Pubkey::default())
+            || (claimant == game.player_black && game.player_white_delegate != Pubkey::default()),
         GameError::NotYourGame
     );
     let wager_amount = calculate_distribution_amounts(game.wager_amount);
@@ -68,7 +69,7 @@ pub fn claim(ctx: Context<Claim>) -> Result<()> {
             ))?;
             msg!("Closed vault.");
             game.status = GameStatus::Draw;
-            game.player_white = Pubkey::default();
+            game.player_white_delegate = Pubkey::default();
         }
         GameStatus::WhiteWon | GameStatus::BlackWon => {
             let winner = if game.status == GameStatus::WhiteWon {
@@ -98,6 +99,8 @@ pub fn claim(ctx: Context<Claim>) -> Result<()> {
                 },
             ))?;
             msg!("Closed vault.");
+            game.player_white_delegate = Pubkey::default();
+            game.player_black_delegate = Pubkey::default();
         }
         GameStatus::Draw => {
             msg!("Draw detected. Returning wager.");
@@ -113,11 +116,13 @@ pub fn claim(ctx: Context<Claim>) -> Result<()> {
                 wager_amount,
             )?;
             if claimant == game.player_white {
-                game.player_white = Pubkey::default();
+                game.player_white_delegate = Pubkey::default();
             } else {
-                game.player_black = Pubkey::default();
+                game.player_black_delegate = Pubkey::default();
             }
-            if game.player_white == Pubkey::default() && game.player_black == Pubkey::default() {
+            if game.player_white_delegate == Pubkey::default()
+                && game.player_black_delegate == Pubkey::default()
+            {
                 token::close_account(CpiContext::new(
                     ctx.accounts.token_program.to_account_info(),
                     CloseAccount {
@@ -138,13 +143,12 @@ pub fn claim(ctx: Context<Claim>) -> Result<()> {
 pub struct Claim<'info> {
     #[account(mut, seeds = [b"game", game.seed.as_ref()], bump = game.bump)]
     pub game: Account<'info, Game>,
-    #[account(mut, seeds = [b"rating", claimant.key().as_ref()], bump = rating.bump)]
-    pub rating: Account<'info, Rating>,
+    #[account(mut, seeds = [b"rating", game.player_white.key().as_ref()], bump = rating_white.bump)]
+    pub rating_white: Account<'info, Rating>,
+    #[account(mut, seeds = [b"rating", game.player_black.key().as_ref()], bump = rating_black.bump)]
+    pub rating_black: Account<'info, Rating>,
     #[account(mut)]
     pub claimant: Signer<'info>,
-    #[account(mut, seeds = [b"rating", opponent.key().as_ref()], bump = opponent_rating.bump)]
-    pub opponent_rating: Account<'info, Rating>,
-    pub opponent: UncheckedAccount<'info>,
     #[account(
         address = TOKEN_MINT
     )]
