@@ -53,7 +53,7 @@ export default async function Home() {
           alt="Token Image"
         />
         <ClickCopy
-          className="leading-relaxed break-all overflow-hidden line-clamp-1 text-white pointer-events-auto cursor-pointer select-none font-medium text-xl bg-[#1E1E1E] active:bg-[#232323] border-[1.25px] border-solid border-[#282829] active:border-[#323232] px-3 py-2 rounded-lg"
+          className="leading-relaxed break-all overflow-hidden line-clamp-1 text-white pointer-events-auto cursor-pointer select-none font-medium text-xl bg-[#1E1E1E] active:bg-[#232323] border-[2px] border-solid border-[#282829] active:border-[#323232] px-3 py-2 rounded-lg"
           copy="C5uNXuqj3LecWoCXKwKaELyVJjQyUcPMGFxWcUwkbonk"
         >
           C5uNXuqj3LecWoCXKwKaELyVJjQyUcPMGFxWcUwkbonk
