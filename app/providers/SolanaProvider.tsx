@@ -7,6 +7,8 @@ import {
 } from "@solana/wallet-adapter-react";
 import { WalletModalProvider } from "@solana/wallet-adapter-react-ui";
 import "@solana/wallet-adapter-react-ui/styles.css";
+import { ProgramProvider } from "./ProgramProvider";
+import idl from "../lib/idl/bonk_chess.json";
 
 interface SolanaProviderProps {
   children: ReactNode;
@@ -18,7 +20,9 @@ export const SolanaProvider: FC<SolanaProviderProps> = ({ children }) => {
   return (
     <ConnectionProvider endpoint={endpoint}>
       <WalletProvider wallets={wallets} autoConnect>
-        <WalletModalProvider>{children}</WalletModalProvider>
+        <WalletModalProvider>
+          <ProgramProvider idl={idl}>{children}</ProgramProvider>
+        </WalletModalProvider>
       </WalletProvider>
     </ConnectionProvider>
   );
