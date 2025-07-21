@@ -1,8 +1,10 @@
 import { Button } from "@/components/Button";
+import ClickCopy from "@/components/ClickCopy";
 import GameChessboard from "@/components/GameChessboard";
 import Bonkbot from "@/icons/Bonkbot";
 import HandPawn from "@/icons/HandPawn";
 import Handshake from "@/icons/Handshake";
+import Image from "next/image";
 
 export default async function Home() {
   return (
@@ -39,7 +41,39 @@ export default async function Home() {
         </div>
       </section>
       {/* Token Info */}
-      <section></section>
+      <section className="mx-0 md:mx-auto flex flex-col gap-y-8 items-center max-w-7xl mt-16 md:mt-20 lg:mt-56 px-6 lg:px-8 py-8">
+        <h1 className="mx-auto text-white font-extrabold text-4xl text-center w-3/4 sm:w-full tracking-[5%]">
+          $BonkChess Token
+        </h1>
+        <Image
+          src={"/images/token.jpg"}
+          width={1024}
+          height={1024}
+          className="w-32 rounded-full select-none pointer-events-none"
+          alt="Token Image"
+        />
+        <ClickCopy
+          className="leading-relaxed break-all overflow-hidden line-clamp-1 text-white pointer-events-auto cursor-pointer select-none font-medium text-xl bg-[#1E1E1E] active:bg-[#232323] border-[1.25px] border-solid border-[#282829] active:border-[#323232] px-3 py-2 rounded-lg"
+          copy="C5uNXuqj3LecWoCXKwKaELyVJjQyUcPMGFxWcUwkbonk"
+        >
+          C5uNXuqj3LecWoCXKwKaELyVJjQyUcPMGFxWcUwkbonk
+        </ClickCopy>
+        <ul className="list-disc text-white font-medium text-xl w-72 md:w-3/4 lg:w-2/4">
+          <li>
+            Challenge opponents by placing wagers using the token. Both players
+            contribute an equal amount to create the game’s vault.
+          </li>
+          <li>
+            After a match, the winner claims the vault after a 1% prize pool fee
+            and a 4-9% token burn are deducted (9% burn for wagers ≤ 500k, 4%
+            for wagers {">"} 500k).
+          </li>
+          <li>
+            The prize pool is airdropped to the top 3 players weekly in a
+            50/30/20 split for 1st, 2nd and 3rd place.
+          </li>
+        </ul>
+      </section>
     </>
   );
 }

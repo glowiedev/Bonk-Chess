@@ -38,7 +38,9 @@ export default function RootLayout({
                   height={500}
                   alt={"Bonk Chess Logo"}
                 />
-                <p className="text-3xl font-extrabold text-white">BONKCHESS</p>
+                <p className="text-3xl font-extrabold text-white tracking-[5%]">
+                  BONKCHESS
+                </p>
               </Link>
             </div>
             <div className="flex items-center gap-2 sm:gap-4">
@@ -49,7 +51,7 @@ export default function RootLayout({
             </div>
           </header>
           <div className="h-[1px] w-full bg-[#BFBFBF] dark:opacity-20" />
-          <main className="min-w-screen">{children}</main>
+          <main>{children}</main>
           <footer></footer>
         </SolanaProvider>
       </body>
