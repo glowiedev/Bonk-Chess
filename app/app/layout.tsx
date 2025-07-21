@@ -4,6 +4,7 @@ import "./globals.css";
 import { SolanaProvider } from "@/providers/SolanaProvider";
 import Link from "next/link";
 import Image from "next/image";
+import WalletButton from "@/components/WalletButton";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -37,6 +38,9 @@ export default function RootLayout({
                 />
                 <p className="text-3xl font-extrabold text-white">BONKCHESS</p>
               </Link>
+            </div>
+            <div className="flex items-center gap-2 sm:gap-4">
+              <WalletButton />
             </div>
           </header>
           <div className="h-[1px] w-full bg-[#BFBFBF] dark:opacity-20" />

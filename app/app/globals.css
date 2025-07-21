@@ -5,3 +5,95 @@
   --color-secondary: #282829;
   --color-background: #121212;
 }
+
+.wallet-adapter-button-trigger,
+.wallet-adapter-dropdown-list-item,
+.wallet-adapter-modal .wallet-adapter-button {
+  --btn-bg: var(--color-primary);
+  --btn-border: #d95000;
+  --btn-hover-overlay: rgba(255, 255, 255, 0.1);
+  --btn-icon: #fed7b3;
+}
+
+.wallet-adapter-button {
+  @apply relative isolate inline-flex items-center justify-center gap-x-2 rounded-sm border text-base/6 font-semibold;
+  @apply px-[calc(theme(spacing.3.5)-1px)] py-[calc(theme(spacing.2.5)-1px)] sm:px-[calc(theme(spacing.3)-1px)] sm:py-[calc(theme(spacing.1.5)-1px)] sm:text-sm/6;
+
+  color: white;
+  border-color: transparent;
+  background-color: var(--btn-border);
+  transition: all 250ms ease;
+}
+
+.wallet-adapter-button::before {
+  content: "";
+  @apply absolute inset-0 -z-10 rounded-[calc(theme(borderRadius.sm)-1px)] shadow-sm;
+  background-color: var(--btn-bg);
+}
+
+.wallet-adapter-button::after {
+  content: "";
+  @apply absolute inset-0 -z-10 rounded-[calc(theme(borderRadius.sm)-1px)];
+  box-shadow: inset 0 1px theme(colors.white/15%);
+}
+
+.wallet-adapter-button:not([disabled]):hover::after {
+  background-color: var(--btn-hover-overlay);
+}
+
+.wallet-adapter-button:not([disabled]):focus-visible {
+  @apply outline-2 outline-offset-2;
+}
+
+.wallet-adapter-button[disabled] {
+  @apply opacity-50;
+}
+
+.wallet-adapter-button-start-icon,
+.wallet-adapter-button-end-icon {
+  @apply -mx-0.5 my-0.5 h-5 w-5 shrink-0 self-center sm:my-1 sm:h-4 sm:w-4;
+}
+
+.wallet-adapter-dropdown-list {
+  @apply absolute z-50 mt-2 grid list-none grid-rows-1 gap-2 rounded-md p-2 shadow-lg;
+  background: var(--color-secondary);
+  border: 1px solid theme(colors.white/10%);
+}
+
+.wallet-adapter-dropdown-list-item {
+  @apply w-full justify-start;
+}
+
+.wallet-adapter-modal-overlay {
+  @apply fixed inset-0 z-40 bg-black/50 backdrop-blur-sm;
+}
+
+.wallet-adapter-modal-wrapper {
+  @apply z-50 flex max-w-md flex-col rounded-lg shadow-2xl;
+  background-color: var(--color-background);
+  border: 1px solid theme(colors.white/10%);
+}
+
+.wallet-adapter-modal-title {
+  @apply text-xl font-semibold text-white;
+  padding: 24px;
+}
+
+.wallet-adapter-modal-list {
+  @apply m-0 p-0;
+  padding: 0 1rem 1rem 1rem;
+}
+
+.wallet-adapter-modal-list .wallet-adapter-button {
+  --btn-bg: var(--color-secondary);
+  --btn-border: rgb(55 65 81);
+  @apply mb-2 w-full justify-start;
+}
+
+.wallet-adapter-modal-button-close {
+  @apply absolute top-4 right-4 flex h-10 w-10 items-center justify-center rounded-full text-gray-400 transition-all;
+}
+
+.wallet-adapter-modal-button-close:hover {
+  @apply bg-white/10 text-white;
+}

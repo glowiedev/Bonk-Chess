@@ -1,8 +1,14 @@
+import { PublicKey } from "@solana/web3.js";
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
+}
+
+export function shortenAddress(address: PublicKey | string): string {
+  address = new PublicKey(address).toBase58();
+  return address.slice(0, 4) + ".." + address.slice(-4);
 }
 
 export const customPieces = () => {
