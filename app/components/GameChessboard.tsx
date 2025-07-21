@@ -18,9 +18,8 @@ export default function GameChessboard({
     },
     allowDragOffBoard: false,
     allowDrawingArrows: false,
-  };
-  const chessboardOptions: ChessboardOptions = options || {
     canDragPiece: ({}) => false,
   };
+  const chessboardOptions: ChessboardOptions = options || {};
   return <Chessboard options={{ ...baseOptions, ...chessboardOptions }} />;
 }
