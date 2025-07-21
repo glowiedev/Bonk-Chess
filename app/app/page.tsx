@@ -5,6 +5,7 @@ import Bonkbot from "@/icons/Bonkbot";
 import HandPawn from "@/icons/HandPawn";
 import Handshake from "@/icons/Handshake";
 import Image from "next/image";
+import UsageStatistic from "@/components/UsageStatistic";
 
 export default async function Home() {
   return (
@@ -15,9 +16,10 @@ export default async function Home() {
           <BaseChessboard />
         </div>
         <div className="mx-auto flex flex-col items-center">
-          <h1 className="mx-auto text-white font-extrabold text-3xl text-center w-3/4 sm:w-full mb-8">
+          <h1 className="mx-auto text-white font-extrabold text-3xl text-center w-3/4 sm:w-full mb-0">
             Play Chess on Solana!
           </h1>
+          <UsageStatistic />
           <div className="flex flex-col gap-y-4 w-4/5">
             <Button primary>
               <span className="w-full font-bold text-start text-xl flex flex-row items-center">
@@ -53,7 +55,7 @@ export default async function Home() {
           alt="Token Image"
         />
         <ClickCopy
-          className="leading-relaxed break-all overflow-hidden line-clamp-1 text-white pointer-events-auto cursor-pointer select-none font-medium text-xl bg-[#1E1E1E] active:bg-[#232323] border-[2px] border-solid border-[#282829] active:border-[#323232] px-3 py-2 rounded-lg"
+          className="leading-relaxed break-all overflow-hidden line-clamp-1 text-white pointer-events-auto cursor-pointer select-none font-medium text-xl bg-[#1E1E1E] active:bg-[#232323] border-[1.75px] border-solid border-zinc-800 active:border-zinc-700 px-3 py-2 rounded-lg"
           copy="C5uNXuqj3LecWoCXKwKaELyVJjQyUcPMGFxWcUwkbonk"
         >
           C5uNXuqj3LecWoCXKwKaELyVJjQyUcPMGFxWcUwkbonk
