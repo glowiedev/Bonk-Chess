@@ -6,10 +6,13 @@ import HandPawn from "@/icons/HandPawn";
 import Handshake from "@/icons/Handshake";
 import Image from "next/image";
 import UsageStatistic from "@/components/UsageStatistic";
+import JupiterSwap from "@/components/JupiterSwap";
+import { TOKEN_MINT } from "@/lib/utils";
 
 export default async function Home() {
   return (
     <>
+      <JupiterSwap mint={TOKEN_MINT.toBase58()} />
       {/* Board + Play Now */}
       <section className="mx-0 md:mx-auto flex flex-row gap-y-12 justify-center max-w-7xl mt-2 sm:mt-4 md:mt-12 px-6 lg:px-8 py-8">
         <div className="invisible sm:visible max-w-0 mx-0 sm:mx-auto md:max-w-[400px] lg:max-w-[500px] cursor-pointer">
