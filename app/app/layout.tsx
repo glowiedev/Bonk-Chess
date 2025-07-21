@@ -5,6 +5,7 @@ import { SolanaProvider } from "@/providers/SolanaProvider";
 import Link from "next/link";
 import Image from "next/image";
 import WalletButton from "@/components/WalletButton";
+import { Button } from "@/components/Button";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -40,6 +41,9 @@ export default function RootLayout({
               </Link>
             </div>
             <div className="flex items-center gap-2 sm:gap-4">
+              <Button primary>
+                <span className="py-0 md:py-[3px]">Leaderboard</span>
+              </Button>
               <WalletButton />
             </div>
           </header>
