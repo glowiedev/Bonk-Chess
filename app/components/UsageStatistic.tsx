@@ -1,7 +1,7 @@
 "use client";
 
 import { useProgram } from "@/hooks/useProgram";
-import { PublicKey } from "@solana/web3.js";
+import { TOKEN_MINT } from "@/lib/utils";
 import { useEffect, useState } from "react";
 
 export default function UsageStatistic({}: {}) {
@@ -22,7 +22,7 @@ export default function UsageStatistic({}: {}) {
       let burned = 0;
       try {
         const token = await program.provider.connection.getTokenSupply(
-          new PublicKey("C5uNXuqj3LecWoCXKwKaELyVJjQyUcPMGFxWcUwkbonk")
+          TOKEN_MINT
         );
         burned = 1_000_000_000 - Number(token.value.uiAmount);
         setBurned(burned);

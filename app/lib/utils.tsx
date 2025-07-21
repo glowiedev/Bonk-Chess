@@ -2,6 +2,10 @@ import { PublicKey } from "@solana/web3.js";
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
 
+export const TOKEN_MINT = new PublicKey(
+  "C5uNXuqj3LecWoCXKwKaELyVJjQyUcPMGFxWcUwkbonk"
+);
+
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
