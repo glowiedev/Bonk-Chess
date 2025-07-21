@@ -31,6 +31,7 @@ export default function RootLayout({
             <div className="flex flex-row items-center gap-4">
               <Link href={"/"} className="flex items-center gap-2">
                 <Image
+                  priority={true}
                   className="w-14"
                   src={"/images/transparent.png"}
                   width={500}
@@ -48,7 +49,8 @@ export default function RootLayout({
             </div>
           </header>
           <div className="h-[1px] w-full bg-[#BFBFBF] dark:opacity-20" />
-          <main>{children}</main>
+          <main className="min-w-screen">{children}</main>
+          <footer></footer>
         </SolanaProvider>
       </body>
     </html>
