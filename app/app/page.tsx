@@ -18,27 +18,27 @@ export default async function Home() {
         <div className="invisible sm:visible max-w-0 mx-0 sm:mx-auto md:max-w-[400px] lg:max-w-[500px] cursor-pointer">
           <BaseChessboard />
         </div>
-        <div className="mx-auto flex flex-col items-center">
-          <h1 className="mx-auto text-white font-extrabold text-3xl text-center w-3/4 sm:w-full mb-0">
+        <div className="mx-auto flex flex-col items-center lg:w-1/3">
+          <h1 className="mx-auto text-white font-extrabold text-3xl lg:text-4xl text-center w-3/4 sm:w-full mb-0">
             Play Chess on Solana!
           </h1>
           <UsageStatistic />
           <div className="flex flex-col gap-y-4 w-4/5">
             <Button primary>
               <span className="w-full font-bold text-start text-xl flex flex-row items-center">
-                <HandPawn className="w-12 ml-8 mr-6" />
+                <HandPawn className="w-12 ml-8 lg:ml-16 mr-6" />
                 Play Now
               </span>
             </Button>
             <Button>
               <span className="w-full font-bold text-start text-xl flex flex-row items-center">
-                <Handshake className="w-12 ml-8 mr-6" />
+                <Handshake className="w-12 ml-8 lg:ml-16 mr-6" />
                 Play Friend
               </span>
             </Button>
             <Button>
               <span className="w-full font-bold text-start text-xl flex flex-row items-center">
-                <Bonkbot className="w-12 ml-8 mr-6" />
+                <Bonkbot className="w-12 ml-8 lg:ml-16 mr-6" />
                 Trainer
               </span>
             </Button>
