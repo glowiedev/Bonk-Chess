@@ -1,15 +1,11 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Inter } from "next/font/google";
 import "./globals.css";
 import { SolanaProvider } from "@/providers/SolanaProvider";
+import Link from "next/link";
+import Image from "next/image";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+const inter = Inter({
   subsets: ["latin"],
 });
 
@@ -26,9 +22,26 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
+        className={`${inter.className} antialiased min-h-screen bg-background`}
       >
-        <SolanaProvider>{children}</SolanaProvider>
+        <SolanaProvider>
+          <header className="flex flex-col items-center justify-between gap-4 px-4 py-5 lg:h-[95.99px] lg:flex-row sm:px-8 lg:px-24 bg-secondary">
+            <div className="flex flex-row items-center gap-4">
+              <Link href={"/"} className="flex items-center gap-2">
+                <Image
+                  className="w-14"
+                  src={"/images/transparent.png"}
+                  width={500}
+                  height={500}
+                  alt={"Bonk Chess Logo"}
+                />
+                <p className="text-3xl font-extrabold text-white">BONKCHESS</p>
+              </Link>
+            </div>
+          </header>
+          <div className="h-[1px] w-full bg-[#BFBFBF] dark:opacity-20" />
+          <main>{children}</main>
+        </SolanaProvider>
       </body>
     </html>
   );
