@@ -47,7 +47,7 @@ export default function UsageStatistic({}: {}) {
   return (
     <div className="flex flex-col sm:flex-row gap-x-8 gap-y-2 my-4 items-center">
       <span className="font-medium text-lg text-gray-300 flex flex-row gap-x-3">
-        <p className="font-bold text-white">{games}</p> Games Played
+        <p className="font-bold text-white">{games}</p> Games
       </span>
       <span className="font-medium text-lg text-gray-300 flex flex-row gap-x-3">
         <p className="font-bold text-white">{formatNumber(burned)}</p> Tokens
