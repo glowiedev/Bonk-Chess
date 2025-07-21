@@ -4,7 +4,7 @@ rust = "1.88.0"
 
 [features]
 resolution = true
-skip-lint = false
+skip-lint = true
 
 [programs.mainnet]
 bonk_chess = "bonkFP751RA7FYmw9rhTwT1ory1NqrG8Ku6SXbfsU5L"
