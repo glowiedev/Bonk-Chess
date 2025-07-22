@@ -4,13 +4,25 @@ import BaseChessboard from "@/components/BaseChessboard";
 import { Button } from "@/components/Button";
 import Nameplate from "@/components/Nameplate";
 import { useProgram } from "@/hooks/useProgram";
+import { TOKEN_MINT } from "@/lib/utils";
+import {
+  getAssociatedTokenAddressSync,
+  TOKEN_PROGRAM_ID,
+} from "@solana/spl-token";
 import { useWallet } from "@solana/wallet-adapter-react";
-import { PublicKey } from "@solana/web3.js";
+import { Keypair, PublicKey, SystemProgram } from "@solana/web3.js";
+import BN from "bn.js";
+import { useRouter } from "next/navigation";
 import { Dispatch, SetStateAction, useEffect, useState } from "react";
 import { ChessboardOptions } from "react-chessboard";
 
-function CreateGame() {
+function CreateGame({ address }: { address: string | PublicKey }) {
+  address = new PublicKey(address);
+  const program = useProgram();
+  const { wallet } = useWallet();
+  const router = useRouter();
   const [doWager, setDoWager] = useState(false);
+  const [invite, setInvite] = useState<string>("");
   const [wager, setWager] = useState(0);
   const [isEditingWager, setIsEditingWager] = useState(false);
   const handleWagerUpdate = () => {
@@ -21,6 +33,81 @@ function CreateGame() {
     const clampedWager = Math.max(10000, Math.min(currentWager, 1000000));
     setWager(clampedWager);
     setIsEditingWager(false);
+  };
+  const initGame = async () => {
+    console.log(address);
+    let invitePublicKey = invite.length > 0 ? new PublicKey(invite) : null;
+    let gameSeed = Keypair.generate().publicKey;
+    const [gamePda, _gameBump] = PublicKey.findProgramAddressSync(
+      [Buffer.from("game"), gameSeed.toBuffer()],
+      program.programId
+    );
+    const [prizePoolPda, _prizeBump] = PublicKey.findProgramAddressSync(
+      [Buffer.from("prize"), TOKEN_MINT.toBuffer()],
+      program.programId
+    );
+    const [vaultPda, _vaultBump] = PublicKey.findProgramAddressSync(
+      [Buffer.from("vault"), gamePda.toBuffer()],
+      program.programId
+    );
+    const [ratingAccountPda, _ratingBump] = PublicKey.findProgramAddressSync(
+      [Buffer.from("rating"), address.toBuffer()],
+      program.programId
+    );
+    const nullableRatingAccount = await program.account.rating.fetchNullable(
+      ratingAccountPda
+    );
+    const tx =
+      wager >= 10_000
+        ? program.methods
+            .initializeWager(gameSeed, new BN(wager), invitePublicKey)
+            .accountsStrict({
+              game: gamePda,
+              rating: ratingAccountPda,
+              player: address,
+              wagerMint: TOKEN_MINT,
+              prizePool: prizePoolPda,
+              tokenVault: vaultPda,
+              playerTokenAccount: getAssociatedTokenAddressSync(
+                TOKEN_MINT,
+                address
+              ),
+              tokenProgram: TOKEN_PROGRAM_ID,
+              systemProgram: SystemProgram.programId,
+            })
+        : program.methods.initialize(gameSeed, invitePublicKey).accountsStrict({
+            game: gamePda,
+            rating: ratingAccountPda,
+            player: address,
+            systemProgram: SystemProgram.programId,
+          });
+    try {
+      await wallet?.adapter
+        .sendTransaction(
+          await tx
+            .preInstructions(
+              nullableRatingAccount === null
+                ? [
+                    await program.methods
+                      .initializeProfile()
+                      .accountsStrict({
+                        rating: ratingAccountPda,
+                        player: address,
+                        systemProgram: SystemProgram.programId,
+                      })
+                      .instruction(),
+                  ]
+                : []
+            )
+            .transaction(),
+          program.provider.connection
+        )
+        .then(() => {
+          router.push("/game/" + gamePda.toBase58());
+        });
+    } catch (e) {
+      console.error(e);
+    }
   };
   return (
     <div className="h-full w-full flex flex-col">
@@ -38,11 +125,13 @@ function CreateGame() {
               id="friend"
               name="friend"
               type="text"
+              onChange={(e) => setInvite(e.target.value)}
+              value={invite}
               className="px-3 w-full h-full rounded-md bg-[#1E1E1E] text-gray-200 outline-1 -outline-offset-1 outline-[#BFBFBF] placeholder:text-gray-400 focus:outline-2 focus:-outline-offset-2 focus:outline-primary sm:text-sm/6"
             />
           </div>
         </div>
-        <div className="flex flex-col items-center gap-y-2">
+        <div className="w-full flex flex-col items-center gap-y-2">
           <h1 className="text-white font-bold text-3xl">Wager</h1>
           <div className="flex gap-2">
             <div className="flex h-6 shrink-0 items-center">
@@ -88,12 +177,12 @@ function CreateGame() {
             </div>
           </div>
           <div
-            className={`transition-opacity duration-500 ${
+            className={`w-[75%] transition-opacity duration-500 ${
               !doWager ? "opacity-40 cursor-not-allowed" : "opacity-100"
             }`}
           >
-            <div className="flex items-center">
-              <span className="text-xs text-gray-300 w-12 text-left">10k</span>
+            <div className="w-full flex items-center">
+              <span className="text-xs text-gray-300 w-16 text-left">10k</span>
               <input
                 id="wager-slider"
                 type="range"
@@ -102,13 +191,12 @@ function CreateGame() {
                 step="1000"
                 value={wager}
                 onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
-                  console.log(Number(e.target.value));
                   setWager(Number(e.target.value));
                 }}
                 disabled={!doWager}
                 className="w-full h-2 accent-primary bg-transparent rounded-lg cursor-pointer slider-thumb mx-0 md:mx-2"
               />
-              <span className="text-xs text-gray-300 w-12 text-right">1M</span>
+              <span className="text-xs text-gray-300 w-16 text-right">1M</span>
             </div>
             <div className="text-center mt-2 h-9">
               {isEditingWager && doWager ? (
@@ -147,7 +235,11 @@ function CreateGame() {
         </div>
       </div>
       <div className="w-full h-16 my-4 flex justify-center">
-        <Button className="flex flex-col items-center w-2/3" primary>
+        <Button
+          onClick={initGame}
+          className="flex flex-col items-center w-2/3"
+          primary
+        >
           <span className="w-full py-1 items-center font-extrabold text-2xl">
             Start Game
           </span>
@@ -166,7 +258,12 @@ function GameLobby({
 }) {
   address = new PublicKey(address);
   const program = useProgram();
+  const { wallet } = useWallet();
+  const router = useRouter();
   const [games, setGames] = useState<{ fen: string; id: PublicKey }[]>([]);
+  const [wagerGames, setWagerGames] = useState<
+    { fen: string; id: PublicKey; wager: number }[]
+  >([]);
   useEffect(() => {
     const promise = async () => {
       let games = await program.account.game.all();
@@ -174,33 +271,147 @@ function GameLobby({
         (predicate) =>
           predicate.account.status.waitingForOpponent &&
           !(
-            predicate.account.playerWhite === address ||
-            predicate.account.playerBlack === address
+            predicate.account.playerWhite.equals(address) ||
+            predicate.account.playerBlack.equals(address)
           )
       );
-      let filteredGames = games.map((cb) => ({
-        fen: cb.account.fen,
-        id: cb.publicKey,
-      }));
-      setGames(filteredGames);
+      setWagerGames(
+        games
+          .filter((predicate) => predicate.account.wagerAmount.gt(new BN(0)))
+          .map((cb) => ({
+            fen: cb.account.fen,
+            id: cb.publicKey,
+            wager: cb.account.wagerAmount.toNumber(),
+          }))
+      );
+      setGames(
+        games
+          .filter((predicate) => predicate.account.wagerAmount.eq(new BN(0)))
+          .map((cb) => ({
+            fen: cb.account.fen,
+            id: cb.publicKey,
+          }))
+      );
     };
     promise();
   }, [program]);
+  const joinGame = async (id: PublicKey, wager?: number) => {
+    const [prizePoolPda, _prizeBump] = PublicKey.findProgramAddressSync(
+      [Buffer.from("prize"), TOKEN_MINT.toBuffer()],
+      program.programId
+    );
+    const [vaultPda, _vaultBump] = PublicKey.findProgramAddressSync(
+      [Buffer.from("vault"), id.toBuffer()],
+      program.programId
+    );
+    const [ratingAccountPda, _ratingBump] = PublicKey.findProgramAddressSync(
+      [Buffer.from("rating"), address.toBuffer()],
+      program.programId
+    );
+    const nullableRatingAccount = await program.account.rating.fetchNullable(
+      ratingAccountPda
+    );
+    const tx = wager
+      ? program.methods.joinWager().accountsStrict({
+          game: id,
+          rating: ratingAccountPda,
+          player: address,
+          wagerMint: TOKEN_MINT,
+          prizePool: prizePoolPda,
+          tokenVault: vaultPda,
+          playerTokenAccount: getAssociatedTokenAddressSync(
+            TOKEN_MINT,
+            address
+          ),
+          tokenProgram: TOKEN_PROGRAM_ID,
+          systemProgram: SystemProgram.programId,
+        })
+      : program.methods.join().accountsStrict({
+          game: id,
+          rating: ratingAccountPda,
+          player: address,
+        });
+    try {
+      await wallet?.adapter
+        .sendTransaction(
+          await tx
+            .preInstructions(
+              nullableRatingAccount === null
+                ? [
+                    await program.methods
+                      .initializeProfile()
+                      .accountsStrict({
+                        rating: ratingAccountPda,
+                        player: address,
+                        systemProgram: SystemProgram.programId,
+                      })
+                      .instruction(),
+                  ]
+                : []
+            )
+            .transaction(),
+          program.provider.connection
+        )
+        .then(() => {
+          router.push("/game/" + id.toBase58());
+        });
+    } catch (e) {}
+  };
   return (
     <div className="flex flex-col items-center w-full h-full">
-      <h1 className="text-white font-extrabold text-4xl my-8">Join Game</h1>
-      {games.length > 0 ? (
-        <div className="grid grid-cols-3 gap-4 grow">
-          {games.map((game, idx) => {
-            const options: ChessboardOptions = {
-              position: game.fen,
-            };
-            return (
-              <div key={idx} className="max-w-[100px]">
-                <BaseChessboard options={options} />
+      <h1 className="text-white font-extrabold text-4xl my-4 lg:my-8">
+        Join Game
+      </h1>
+      {games.length > 0 || wagerGames.length > 0 ? (
+        <div className="flex flex-col items-center w-full max-h-[65vh] overflow-scroll">
+          {games.length > 0 && (
+            <>
+              <h2 className="text-white font-bold text-3xl self-start w-[90%] mx-auto">
+                Free
+              </h2>
+              <div className="mx-4 w-[90%] grid grid-cols-4 gap-2">
+                {games.map((game, idx) => {
+                  const options: ChessboardOptions = {
+                    position: game.fen,
+                  };
+                  return (
+                    <div key={idx}>
+                      <div
+                        onClick={() => joinGame(game.id)}
+                        className="cursor-pointer"
+                      >
+                        <BaseChessboard options={options} />
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
-            );
-          })}
+            </>
+          )}
+          {wagerGames.length > 0 && (
+            <>
+              <h2 className="text-white font-bold text-3xl self-start w-[90%] mx-auto mt-4">
+                Wager
+              </h2>
+              <div className="mx-4 w-[90%] grid grid-cols-4 gap-2 grow">
+                {wagerGames.map((game, idx) => {
+                  const options: ChessboardOptions = {
+                    position: game.fen,
+                  };
+                  return (
+                    <div key={idx}>
+                      <div
+                        onClick={() => joinGame(game.id, game.wager)}
+                        className="cursor-pointer"
+                      >
+                        <BaseChessboard options={options} />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </>
+          )}
         </div>
       ) : (
         <div className="flex flex-col items-center justify-center grow">
@@ -244,7 +455,7 @@ export default function Page() {
           <div className="h-[1px] w-full bg-[#BFBFBF] dark:opacity-20" />
           <div className="bg-secondary h-full w-full">
             {createOrLobby === "create" ? (
-              <CreateGame />
+              <CreateGame address={publicKey!.toBase58()} />
             ) : (
               <GameLobby
                 address={publicKey!.toBase58()}
