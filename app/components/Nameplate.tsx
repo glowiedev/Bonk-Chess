@@ -58,7 +58,8 @@ export default function Nameplate({
       />
       <div className="flex flex-col gap-y-0.5">
         <span className="text-white font-bold flex flex-row gap-x-1">
-          {name} <p className="text-gray-300 font-medium">({elo})</p>
+          {name}{" "}
+          {address && <p className="text-gray-300 font-medium">({elo})</p>}
         </span>
         <span className="text-gray-300 font-bold">
           {side === "w" ? "White" : "Black"}

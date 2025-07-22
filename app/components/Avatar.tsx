@@ -5,7 +5,7 @@ import Image from "next/image";
 import { useEffect, useState } from "react";
 
 export default function Avatar({
-  address,
+  address = "Waiting",
   handle,
   className,
 }: {
