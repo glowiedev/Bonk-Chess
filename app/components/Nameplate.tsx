@@ -17,12 +17,19 @@ export default function Nameplate({
 }) {
   const program = useProgram();
   const [name, setName] = useState(
-    address ? shortenAddress(address) : "Waiting"
+    address && address !== "11111111111111111111111111111111"
+      ? shortenAddress(address)
+      : "Waiting"
   );
   const [handle, setHandle] = useState<string | undefined>(undefined);
   const [elo, setElo] = useState(1200);
   useEffect(() => {
     if (!address) return;
+    setName(
+      address && address !== "11111111111111111111111111111111"
+        ? shortenAddress(address)
+        : "Waiting"
+    );
     const promise = async () => {
       try {
         const { reverse } = await getPrimaryDomain(
@@ -48,7 +55,7 @@ export default function Nameplate({
       } catch (e) {}
     };
     promise();
-  }, []);
+  }, [address]);
   return (
     <div className="flex flex-row gap-x-2">
       <Avatar

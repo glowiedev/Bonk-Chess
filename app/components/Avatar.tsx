@@ -21,7 +21,7 @@ export default function Avatar({
   useEffect(() => {
     if (!address) return;
     generateIdenteapot(address, "bonkchess").then(setAvatar);
-  }, []);
+  }, [address]);
   return (
     <Image
       loading="lazy"
