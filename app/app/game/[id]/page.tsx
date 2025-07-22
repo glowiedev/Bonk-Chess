@@ -84,7 +84,7 @@ export default function Page({ params }: { params: Promise<{ id: string }> }) {
     boardOrientation: yourSide(publicKey),
   };
   return (
-    <div className="mx-auto lg:max-w-7xl max-w-3xl flex flex-col-reverse md:flex-row w-full mt-2 lg:mt-4">
+    <div className="mx-auto lg:max-w-7xl max-w-3xl flex flex-col md:flex-row w-full mt-2 lg:mt-4">
       <div className="mx-auto lg:mx-0 flex flex-col gap-y-1 max-w-[400px] md:max-w-[600px] lg:max-w-[700px]">
         <Nameplate
           address={opponentKey?.toBase58()}
@@ -98,7 +98,7 @@ export default function Page({ params }: { params: Promise<{ id: string }> }) {
           side={toShort(yourSide(publicKey))}
         />
       </div>
-      <div className="flex flex-row mx-8 w-full">
+      <div className="flex flex-row mx-0 mt-4 lg:mt-0 lg:mx-8 w-full">
         <div className="w-[1px] h-full bg-[#BFBFBF] dark:opacity-20" />
         <div className="flex flex-col h-full w-full">
           <div className="h-[1px] w-full bg-[#BFBFBF] dark:opacity-20" />
