@@ -5,7 +5,7 @@ import { SolanaProvider } from "@/providers/SolanaProvider";
 import Link from "next/link";
 import Image from "next/image";
 import WalletButton from "@/components/WalletButton";
-import { Button, TouchTarget } from "@/components/Button";
+import { Button } from "@/components/Button";
 import Dexscreener from "@/icons/Dexscreener";
 import LaunchLab from "@/icons/Launchlab";
 import Community from "@/icons/Community";
