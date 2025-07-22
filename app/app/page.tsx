@@ -24,7 +24,7 @@ export default async function Home() {
           </h1>
           <UsageStatistic />
           <div className="flex flex-col gap-y-4 w-4/5">
-            <Button primary>
+            <Button href={"/game"} primary>
               <span className="w-full font-bold text-start text-xl flex flex-row items-center">
                 <HandPawn className="w-12 ml-8 lg:ml-16 mr-6" />
                 Play Now
