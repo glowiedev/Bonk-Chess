@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useProgram } from "@/hooks/useProgram";
 import { BN, IdlAccounts } from "@coral-xyz/anchor";
 import { BonkChess } from "@/lib/idl/bonk_chess";
@@ -12,46 +12,17 @@ import { ChessboardOptions } from "react-chessboard";
 import { useWallet } from "@solana/wallet-adapter-react";
 import { useRouter } from "next/navigation";
 
-export default function Page({ params }: { params: { id: string } }) {
+export default function Page({ params }: { params: Promise<{ id: string }> }) {
+  let { id } = React.use(params);
   const program = useProgram();
   const { publicKey } = useWallet();
   const router = useRouter();
+  const [ourKey, setOurKey] = useState<undefined | PublicKey>();
+  const [opponentKey, setOpponentKey] = useState<undefined | PublicKey>();
   const [game, setGame] = useState<IdlAccounts<BonkChess>["game"]>();
   const [subscriptionId, setSubscriptionId] = useState<number | undefined>(
     undefined
   );
-  useEffect(() => {
-    program.account.game
-      .fetch(params.id)
-      .then(setGame)
-      .catch((e) => {
-        //router.push("/");
-      });
-    let isMounted = true;
-    const subscribe = async () => {
-      try {
-        setSubscriptionId(
-          program.provider.connection.onAccountChange(
-            new PublicKey(params.id),
-            (info, _) =>
-              setGame(
-                program.coder.accounts.decode(
-                  "game",
-                  info.data
-                ) as IdlAccounts<BonkChess>["game"]
-              )
-          )
-        );
-      } catch (e) {}
-    };
-    subscribe();
-    return () => {
-      isMounted = false;
-      if (subscriptionId) {
-        program.provider.connection.removeAccountChangeListener(subscriptionId);
-      }
-    };
-  }, []);
   function toOpposite(colour: "white" | "black"): "white" | "black" {
     return colour === "white" ? "black" : "white";
   }
@@ -59,8 +30,56 @@ export default function Page({ params }: { params: { id: string } }) {
     return colour.at(0) as "w" | "b";
   }
   function yourSide(address: PublicKey | null): "white" | "black" {
-    return address === game?.playerBlack ? "black" : "white";
+    if (!address || !game) return "white";
+    return address!.equals(game!.playerBlack!) ? "black" : "white";
   }
+  useEffect(() => {
+    program.account.game
+      .fetch(id)
+      .then((acc) => {
+        setGame(acc);
+      })
+      .catch((e) => {
+        router.push("/");
+      });
+    let isMounted = true;
+    const subscribe = async () => {
+      try {
+        let sub = program.provider.connection.onAccountChange(
+          new PublicKey(id),
+          (info, _) =>
+            setGame(
+              program.coder.accounts.decode(
+                "game",
+                info.data
+              ) as IdlAccounts<BonkChess>["game"]
+            )
+        );
+        setSubscriptionId(sub);
+        return sub;
+      } catch (e) {}
+    };
+    subscribe().then((sub) => {
+      console.log("Subscribed " + sub);
+    });
+    return () => {
+      isMounted = false;
+      if (subscriptionId) {
+        program.provider.connection.removeAccountChangeListener(subscriptionId);
+      }
+    };
+  }, []);
+  useEffect(() => {
+    if (!game) return;
+    setOpponentKey(
+      toOpposite(yourSide(publicKey)) === "white"
+        ? game!.playerWhite
+        : game!.playerBlack
+    );
+    setOurKey(
+      yourSide(publicKey) === "black" ? game!.playerBlack : game!.playerWhite
+    );
+  }, [game]);
   const chessboardOptions: ChessboardOptions = {
     boardOrientation: yourSide(publicKey),
   };
@@ -68,22 +87,14 @@ export default function Page({ params }: { params: { id: string } }) {
     <div className="mx-auto lg:max-w-7xl max-w-3xl flex flex-col-reverse md:flex-row w-full mt-2 lg:mt-4">
       <div className="mx-auto lg:mx-0 flex flex-col gap-y-1 max-w-[400px] md:max-w-[600px] lg:max-w-[700px]">
         <Nameplate
-          address={
-            toOpposite(yourSide(publicKey)) === "white"
-              ? game?.playerWhite.toBase58()
-              : game?.playerBlack.toBase58()
-          }
+          address={opponentKey?.toBase58()}
           side={toShort(toOpposite(yourSide(publicKey)))}
         />
         <div className="mb-[3px]">
           <BaseChessboard options={chessboardOptions} />
         </div>
         <Nameplate
-          address={
-            yourSide(publicKey) === "black"
-              ? game?.playerBlack.toBase58()
-              : game?.playerWhite.toBase58()
-          }
+          address={ourKey?.toBase58()}
           side={toShort(yourSide(publicKey))}
         />
       </div>
