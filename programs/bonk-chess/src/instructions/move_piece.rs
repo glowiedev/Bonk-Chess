@@ -76,3 +76,36 @@ pub struct Move<'info> {
     #[account(mut)]
     pub delegate: Signer<'info>,
 }
+
+pub fn capitulate(ctx: Context<Capitulate>) -> Result<()> {
+    let player = ctx.accounts.player.key();
+    let game = &mut ctx.accounts.game;
+    require!(game.status == GameStatus::Active, GameError::GameNotActive);
+    require!(
+        player == game.player_white || player == game.player_black,
+        GameError::NotYourGame
+    );
+    if player == game.player_white {
+        game.status = GameStatus::BlackWon;
+    } else {
+        game.status = GameStatus::WhiteWon;
+    }
+    if game.wager_amount != 0 {
+        // Do Rating stuff here
+        let mut rating_white = ctx.accounts.rating_white.load_mut()?;
+        let mut rating_black = ctx.accounts.rating_black.load_mut()?;
+    }
+    Ok(())
+}
+
+#[derive(Accounts)]
+pub struct Capitulate<'info> {
+    #[account(mut, seeds = [b"game", game.seed.as_ref()], bump = game.bump)]
+    pub game: Account<'info, Game>,
+    #[account(mut, seeds = [b"rating", game.player_white.key().as_ref()], bump)]
+    pub rating_white: AccountLoader<'info, Rating>,
+    #[account(mut, seeds = [b"rating", game.player_black.key().as_ref()], bump)]
+    pub rating_black: AccountLoader<'info, Rating>,
+    #[account(mut)]
+    pub player: Signer<'info>,
+}

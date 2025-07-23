@@ -50,6 +50,10 @@ pub mod bonk_chess {
         instructions::move_piece::move_piece(ctx, fen)
     }
 
+    pub fn capitulate(ctx: Context<Capitulate>) -> Result<()> {
+        instructions::move_piece::capitulate(ctx)
+    }
+
     pub fn claim(ctx: Context<Claim>) -> Result<()> {
         instructions::claim::claim(ctx)
     }
