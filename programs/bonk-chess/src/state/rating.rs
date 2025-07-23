@@ -1,11 +1,11 @@
 use crate::constants::*;
 use anchor_lang::prelude::*;
 
-#[account]
+#[account(zero_copy)]
 pub struct Rating {
     pub player: Pubkey,
     pub elo: u16,
-    pub handle: String,
+    pub handle: [u8; 15],
     pub bump: u8,
 }
 
