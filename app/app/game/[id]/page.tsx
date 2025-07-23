@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { useProgram } from "@/hooks/useProgram";
-import { BN, IdlAccounts } from "@coral-xyz/anchor";
+import { IdlAccounts } from "@coral-xyz/anchor";
 import { BonkChess } from "@/lib/idl/bonk_chess";
 import {
   PublicKey,
@@ -21,6 +21,9 @@ import {
   TOKEN_PROGRAM_ID,
 } from "@solana/spl-token";
 import { Chess, Square } from "chess.js";
+import { getDelegate } from "@/hooks/useGameDelegate";
+import Clock from "@/components/Clock";
+import { BN } from "bn.js";
 
 export default function Page({ params }: { params: Promise<{ id: string }> }) {
   let { id } = React.use(params);
@@ -29,6 +32,7 @@ export default function Page({ params }: { params: Promise<{ id: string }> }) {
   const router = useRouter();
   const [ourKey, setOurKey] = useState<undefined | PublicKey>();
   const [opponentKey, setOpponentKey] = useState<undefined | PublicKey>();
+  const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [game, setGame] = useState<IdlAccounts<BonkChess>["game"]>();
   const chessInternalRef = useRef(new Chess());
   const chess = chessInternalRef.current;
@@ -56,7 +60,6 @@ export default function Page({ params }: { params: Promise<{ id: string }> }) {
       .fetch(id)
       .then((acc) => {
         setGame(acc);
-        console.log(acc.wagerAmount.toNumber());
       })
       .catch((e) => {
         router.push("/");
@@ -99,7 +102,46 @@ export default function Page({ params }: { params: Promise<{ id: string }> }) {
       yourSide(publicKey) === "black" ? game!.playerBlack : game!.playerWhite
     );
     chess.load(game.fen);
+    if (chess.turn() === toShort(yourSide(publicKey))) {
+      try {
+        const audio = new Audio("/sounds/bonk.mp3");
+        audio.volume = 0.3;
+        audio.play().catch((e) => console.log("Could not play sound:", e));
+      } catch (error) {
+        console.log("Audio not supported or file not found:", error);
+      }
+    }
   }, [game]);
+  const [gameStartTimestamp, setGameStartTimestamp] = useState(0);
+  const [lastMoveTimestamp, setLastMoveTimestamp] = useState(0);
+  useEffect(() => {
+    if (!game) return;
+    program.provider.connection
+      .getSignaturesForAddress(new PublicKey(id))
+      .then((signatures) => {
+        if (signatures.length > 2) {
+          let creationSignature = signatures[signatures.length - 2];
+          setGameStartTimestamp(creationSignature.blockTime!);
+          const mostRecentTx = signatures[0];
+          setLastMoveTimestamp(mostRecentTx.blockTime!);
+          console.log(mostRecentTx.blockTime!);
+        }
+      });
+    const calculateSeconds = () => {
+      if (gameStartTimestamp > 0) {
+        if (lastMoveTimestamp > 0 && game!.status.active) {
+          setElapsedSeconds(Math.floor(Date.now() / 1000) - lastMoveTimestamp);
+        } else if (lastMoveTimestamp === 0 && game!.status.active) {
+          setElapsedSeconds(0);
+        } else if (lastMoveTimestamp > 0 && !game!.status.active) {
+          setElapsedSeconds(lastMoveTimestamp - gameStartTimestamp);
+        }
+      }
+    };
+    calculateSeconds();
+    const intervalId = setInterval(calculateSeconds, 1000);
+    return () => clearInterval(intervalId);
+  }, [game, lastMoveTimestamp]);
   const claimWager = async () => {
     const gameId = new PublicKey(id);
     const [vaultPda, _vaultBump] = PublicKey.findProgramAddressSync(
@@ -131,6 +173,33 @@ export default function Page({ params }: { params: Promise<{ id: string }> }) {
         ),
         tokenProgram: TOKEN_PROGRAM_ID,
         systemProgram: SystemProgram.programId,
+      })
+      .transaction();
+    await wallet?.adapter
+      .sendTransaction(tx, program.provider.connection)
+      .catch(() => {
+        router.refresh();
+      });
+  };
+  const capitulate = async () => {
+    const gameId = new PublicKey(id);
+    const [ratingWhiteAccountPda, _ratingWhiteBump] =
+      PublicKey.findProgramAddressSync(
+        [Buffer.from("rating"), game!.playerWhite.toBuffer()],
+        program.programId
+      );
+    const [ratingBlackAccountPda, _ratingBlackBump] =
+      PublicKey.findProgramAddressSync(
+        [Buffer.from("rating"), game!.playerBlack.toBuffer()],
+        program.programId
+      );
+    const tx = await program.methods
+      .capitulate()
+      .accountsStrict({
+        game: gameId,
+        ratingWhite: ratingWhiteAccountPda,
+        ratingBlack: ratingBlackAccountPda,
+        player: publicKey!,
       })
       .transaction();
     await wallet?.adapter
@@ -176,10 +245,11 @@ export default function Page({ params }: { params: Promise<{ id: string }> }) {
   }
   const chessboardOptions: ChessboardOptions = {
     boardOrientation: yourSide(publicKey),
-    squareStyles: {},
+    squareStyles: optionSquares,
     position: game ? game.fen : chess.fen(),
     onSquareClick: ({ square, piece }) => {
       if (!isEitherSideMe(publicKey)) return;
+      if (!game?.status.active) return;
       if (!moveFrom && piece) {
         if (!canMovePiece(piece)) return;
         const hasMoveOptions = getMoveOptions(square as Square);
@@ -213,7 +283,6 @@ export default function Page({ params }: { params: Promise<{ id: string }> }) {
         }
         return;
       }
-      let fen = chess.fen();
       const [ratingWhiteAccountPda, _ratingWhiteBump] =
         PublicKey.findProgramAddressSync(
           [Buffer.from("rating"), game!.playerWhite.toBuffer()],
@@ -243,40 +312,88 @@ export default function Page({ params }: { params: Promise<{ id: string }> }) {
               .sendTransaction(tx, program.provider.connection)
               .catch(() => router.refresh());
           } else {
-            program.provider.connection
-              .sendTransaction(tx, [])
-              .catch(() => router.refresh());
+            let foundDelegate = getDelegate(new PublicKey(id), publicKey!);
+            if (foundDelegate?.publicKey.equals(delegate)) {
+              program.provider.connection
+                .sendTransaction(tx, [foundDelegate!])
+                .catch(() => router.refresh());
+            }
           }
         });
+      setMoveFrom("");
+      setOptionSquares({});
     },
   };
   return (
-    <div className="mx-auto lg:max-w-7xl max-w-3xl flex flex-col md:flex-row w-full mt-2 lg:mt-4">
+    <div className="mx-auto lg:max-w-7xl max-w-3xl flex flex-col lg:flex-row w-full mt-2 lg:mt-4">
       <div
         className={`mx-auto ${
           isEitherSideMe(publicKey) ? "lg:mx-0" : ""
         } flex flex-col gap-y-1 max-w-[400px] md:max-w-[600px] lg:max-w-[700px]`}
       >
-        <Nameplate
-          address={opponentKey?.toBase58()}
-          side={toShort(toOpposite(yourSide(publicKey)))}
-        />
+        <div className="flex flex-row w-full">
+          <Nameplate
+            className="grow"
+            address={opponentKey?.toBase58()}
+            side={toShort(toOpposite(yourSide(publicKey)))}
+          />
+          <div className="flex justify-end items-center w-36 mr-2 h-12">
+            <span className="text-white font-bold text-lg px-2 py-2 bg-secondary border-2 border-solid border-primary rounded-lg ">
+              {game?.status.active || game?.status.waitingForOpponent
+                ? chess.turn() === "w"
+                  ? "White's Turn"
+                  : "Black's Turn"
+                : game?.status.draw
+                ? "Draw"
+                : game?.status.whiteWon
+                ? "White Won"
+                : "Black Won"}
+            </span>
+          </div>
+        </div>
         <div className="mb-[3px]">
           <BaseChessboard options={chessboardOptions} />
         </div>
-        <Nameplate
-          address={ourKey?.toBase58()}
-          side={toShort(yourSide(publicKey))}
-        />
+        <div className="flex flex-row w-full">
+          <Nameplate
+            className="grow"
+            address={ourKey?.toBase58()}
+            side={toShort(yourSide(publicKey))}
+          />
+          <div className="bg-secondary border-2 border-solid border-primary rounded-lg px-4 py-2 h-12 mr-2">
+            <Clock elapsedSeconds={elapsedSeconds} />
+          </div>
+        </div>
       </div>
       {isEitherSideMe(publicKey) && (
-        <div className="flex flex-row mx-0 mt-4 lg:mt-0 lg:mx-8 w-full">
-          <div className="w-[1px] h-full bg-[#BFBFBF] dark:opacity-20" />
+        <div className="lg:w-full flex flex-row mx-0 sm:mx-8 mt-4 lg:mt-0 sm:rounded-lg lg:border-2 lg:border-primary">
           <div className="flex flex-col h-full w-full">
-            <div className="h-[1px] w-full bg-[#BFBFBF] dark:opacity-20" />
-            <div className="bg-secondary h-full w-full flex flex-col">
+            <div className="bg-secondary sm:rounded-lg h-full w-full flex flex-col">
               <div className="grow" />
-              <div className="w-full h-16 my-4 flex justify-center">
+              <div className="h-16 my-4 gap-x-4 mx-4 flex justify-center">
+                <Button
+                  className="flex flex-col items-center w-2/3"
+                  onClick={capitulate}
+                  disabled={!game?.status.active}
+                >
+                  <span className="w-full py-1 items-center text-lg">
+                    Capitulate
+                  </span>
+                </Button>
+                <Button
+                  className="flex flex-col items-center w-2/3"
+                  onClick={claimWager}
+                  disabled={
+                    !!game?.status.waitingForOpponent ||
+                    !!game?.status.active ||
+                    game?.wagerAmount.toNumber() === 0
+                  }
+                  primary
+                >
+                  <span className="w-full py-1 items-center text-lg">
+                    Claim Wager
+                  </span>
+                </Button>
                 {game?.wagerAmount.gt(new BN(0)) &&
                   (((game?.status.whiteWon ||
                     game?.status.waitingForOpponent) &&
@@ -298,9 +415,7 @@ export default function Page({ params }: { params: Promise<{ id: string }> }) {
                   )}
               </div>
             </div>
-            <div className="h-[1px] w-full bg-[#BFBFBF] dark:opacity-20" />
           </div>
-          <div className="w-[1px] h-full bg-[#BFBFBF] dark:opacity-20" />
         </div>
       )}
     </div>

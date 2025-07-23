@@ -3,6 +3,7 @@
 import BaseChessboard from "@/components/BaseChessboard";
 import { Button } from "@/components/Button";
 import Nameplate from "@/components/Nameplate";
+import { saveDelegate } from "@/hooks/useGameDelegate";
 import { useProgram } from "@/hooks/useProgram";
 import { TOKEN_MINT } from "@/lib/utils";
 import {
@@ -10,7 +11,13 @@ import {
   TOKEN_PROGRAM_ID,
 } from "@solana/spl-token";
 import { useWallet } from "@solana/wallet-adapter-react";
-import { Keypair, PublicKey, SystemProgram } from "@solana/web3.js";
+import {
+  Keypair,
+  LAMPORTS_PER_SOL,
+  PublicKey,
+  SystemProgram,
+  Transaction,
+} from "@solana/web3.js";
 import BN from "bn.js";
 import { useRouter } from "next/navigation";
 import { Dispatch, SetStateAction, useEffect, useState } from "react";
@@ -82,6 +89,7 @@ function CreateGame({ address }: { address: string | PublicKey }) {
             systemProgram: SystemProgram.programId,
           });
     try {
+      const delegate = Keypair.generate();
       await wallet?.adapter
         .sendTransaction(
           await tx
@@ -99,10 +107,25 @@ function CreateGame({ address }: { address: string | PublicKey }) {
                   ]
                 : []
             )
+            .postInstructions([
+              await program.methods
+                .updateDelegate(delegate.publicKey)
+                .accountsStrict({
+                  game: gamePda,
+                  player: address,
+                })
+                .instruction(),
+              SystemProgram.transfer({
+                fromPubkey: address,
+                toPubkey: delegate.publicKey,
+                lamports: LAMPORTS_PER_SOL / 500,
+              }),
+            ])
             .transaction(),
           program.provider.connection
         )
         .then(() => {
+          saveDelegate(gamePda, address, delegate);
           router.push("/game/" + gamePda.toBase58());
         });
     } catch (e) {
@@ -332,6 +355,7 @@ function GameLobby({
           player: address,
         });
     try {
+      const delegate = Keypair.generate();
       await wallet?.adapter
         .sendTransaction(
           await tx
@@ -349,10 +373,25 @@ function GameLobby({
                   ]
                 : []
             )
+            .postInstructions([
+              await program.methods
+                .updateDelegate(delegate.publicKey)
+                .accountsStrict({
+                  game: id,
+                  player: address,
+                })
+                .instruction(),
+              SystemProgram.transfer({
+                fromPubkey: address,
+                toPubkey: delegate.publicKey,
+                lamports: LAMPORTS_PER_SOL / 500,
+              }),
+            ])
             .transaction(),
           program.provider.connection
         )
         .then(() => {
+          saveDelegate(id, address, delegate);
           router.push("/game/" + id.toBase58());
         });
     } catch (e) {}

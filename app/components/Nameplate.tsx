@@ -11,7 +11,9 @@ import { getPrimaryDomain } from "@bonfida/spl-name-service";
 export default function Nameplate({
   address,
   side,
+  className,
 }: {
+  className?: string;
   address?: string;
   side?: "b" | "w";
 }) {
@@ -48,8 +50,13 @@ export default function Nameplate({
         );
         if (ratingAccount) {
           setElo(ratingAccount.elo);
-          if (ratingAccount.handle.length > 0) {
-            setHandle(ratingAccount.handle);
+          const byteArray = new Uint8Array(ratingAccount.handle);
+          const firstNull = byteArray.indexOf(0);
+          const relevantBytes =
+            firstNull === -1 ? byteArray : byteArray.slice(0, firstNull);
+          const handle = new TextDecoder().decode(relevantBytes);
+          if (handle.length > 0) {
+            setHandle(handle);
           }
         }
       } catch (e) {}
@@ -57,7 +64,7 @@ export default function Nameplate({
     promise();
   }, [address]);
   return (
-    <div className="flex flex-row gap-x-2">
+    <div className={`flex flex-row gap-x-2 ${className}`}>
       <Avatar
         address={address}
         handle={handle}

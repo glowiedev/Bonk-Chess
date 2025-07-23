@@ -48,7 +48,7 @@ export default function RootLayout({
               </Link>
             </div>
             <div className="flex items-center gap-2 sm:gap-4">
-              <Button primary>
+              <Button href={"/leaderboard"} primary>
                 <span className="py-0 md:py-[3px]">Leaderboard</span>
               </Button>
               <WalletButton />
