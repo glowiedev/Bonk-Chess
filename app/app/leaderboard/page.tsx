@@ -129,11 +129,14 @@ export default function Page() {
       setAllProfiles(ratings);
       setOtherProfiles(
         ratings.filter(
-          (predicate) => !predicate.profile.player.equals(publicKey!)
+          (predicate) =>
+            !predicate.profile.player.equals(publicKey || PublicKey.unique())
         )
       );
       setMyProfile(
-        ratings.find((predicate) => predicate.profile.player.equals(publicKey!))
+        ratings.find((predicate) =>
+          predicate.profile.player.equals(publicKey || PublicKey.unique())
+        )
       );
     };
     promise();
@@ -149,7 +152,7 @@ export default function Page() {
     }
   };
   return (
-    <div className="w-full flex flex-col items-center my-6">
+    <div className="min-h-[60vh] w-full flex flex-col items-center my-6">
       <div className="w-full max-w-4xl">
         <table className="w-full mx-auto text-sm text-left">
           <thead className="text-xs text-white uppercase">

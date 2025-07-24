@@ -3,7 +3,7 @@
 import Avatar from "@/components/Avatar";
 import { useProgram } from "@/hooks/useProgram";
 import { BonkChess } from "@/lib/idl/bonk_chess";
-import { IdlAccounts } from "@coral-xyz/anchor";
+import { BN, IdlAccounts } from "@coral-xyz/anchor";
 import { PublicKey } from "@solana/web3.js";
 import React, { useEffect, useState } from "react";
 import NameRender from "@/components/NameRender";
@@ -20,6 +20,7 @@ import { Tab, TabGroup, TabList, TabPanel, TabPanels } from "@headlessui/react";
 import { cn } from "@/lib/utils";
 import { Chess } from "chess.js";
 import { useWallet } from "@solana/wallet-adapter-react";
+import { useRouter } from "next/navigation";
 
 const decodeHandle = (handleBytes: number[]): string => {
   const byteArray = new Uint8Array(handleBytes);
@@ -278,7 +279,8 @@ const HistoryTab = ({
 export default function Page({ params }: { params: Promise<{ id: string }> }) {
   let { id } = React.use(params);
   const program = useProgram();
-  const { publicKey } = useWallet();
+  const { publicKey, wallet } = useWallet();
+  const router = useRouter();
   const profilePublicKey = new PublicKey(id);
   const [profilePda, _bump] = PublicKey.findProgramAddressSync(
     [Buffer.from("rating"), profilePublicKey.toBuffer()],
@@ -351,6 +353,18 @@ export default function Page({ params }: { params: Promise<{ id: string }> }) {
     let decoded = decodeHandle(profile.handle);
     setHandle(decoded.length > 0 ? decoded : undefined);
   }, [profile]);
+  async function linkTwitter() {
+    const tx = await program.methods
+      .verify(new BN(Math.floor(Date.now() / 1000)))
+      .accountsStrict({
+        payer: publicKey!,
+      })
+      .transaction();
+    await wallet?.adapter
+      .sendTransaction(tx, program.provider.connection)
+      .then((tx) => router.push("/api/link/token/" + tx))
+      .catch(() => router.refresh());
+  }
   return (
     <div className="min-h-[60vh] p-4 sm:p-6 lg:p-8">
       <div className="max-w-4xl mx-auto">
@@ -386,15 +400,13 @@ export default function Page({ params }: { params: Promise<{ id: string }> }) {
             {!handle &&
               profilePublicKey.equals(publicKey || PublicKey.unique()) && (
                 <div className="h-full my-4 sm:my-2 flex items-baseline justify-center sm:justify-start sm:items-end">
-                  <Link
-                    href={"/auth"}
-                    target="_blank"
-                    rel="noopener noreferrer"
+                  <div
+                    onClick={linkTwitter}
                     className="bg-secondary hover:bg-zinc-800/75 w-auto inline-flex items-center gap-2 text-slate-300 font-semibold py-1 px-3 rounded-full text-sm transition-colors duration-200"
                   >
                     <Twitter className="h-5 w-5" />
                     <span>Link Now</span>
-                  </Link>
+                  </div>
                 </div>
               )}
           </div>
