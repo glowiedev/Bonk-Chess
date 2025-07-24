@@ -8,11 +8,102 @@ export type BonkChess = {
   "address": "bonkFP751RA7FYmw9rhTwT1ory1NqrG8Ku6SXbfsU5L",
   "metadata": {
     "name": "bonkChess",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "spec": "0.1.0",
     "description": "Chess Engine"
   },
   "instructions": [
+    {
+      "name": "capitulate",
+      "discriminator": [
+        86,
+        143,
+        75,
+        41,
+        232,
+        46,
+        220,
+        206
+      ],
+      "accounts": [
+        {
+          "name": "game",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  97,
+                  109,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "game.seed",
+                "account": "game"
+              }
+            ]
+          }
+        },
+        {
+          "name": "ratingWhite",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  114,
+                  97,
+                  116,
+                  105,
+                  110,
+                  103
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "game.player_white",
+                "account": "game"
+              }
+            ]
+          }
+        },
+        {
+          "name": "ratingBlack",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  114,
+                  97,
+                  116,
+                  105,
+                  110,
+                  103
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "game.player_black",
+                "account": "game"
+              }
+            ]
+          }
+        },
+        {
+          "name": "player",
+          "writable": true,
+          "signer": true
+        }
+      ],
+      "args": []
+    },
     {
       "name": "claim",
       "discriminator": [
@@ -198,8 +289,8 @@ export type BonkChess = {
               },
               {
                 "kind": "account",
-                "path": "winner1.player",
-                "account": "rating"
+                "path": "winner1_token_account.owner",
+                "account": "tokenAccount"
               }
             ]
           }
@@ -224,8 +315,8 @@ export type BonkChess = {
               },
               {
                 "kind": "account",
-                "path": "winner2.player",
-                "account": "rating"
+                "path": "winner2_token_account.owner",
+                "account": "tokenAccount"
               }
             ]
           }
@@ -250,8 +341,8 @@ export type BonkChess = {
               },
               {
                 "kind": "account",
-                "path": "winner3.player",
-                "account": "rating"
+                "path": "winner3_token_account.owner",
+                "account": "tokenAccount"
               }
             ]
           }
@@ -527,6 +618,7 @@ export type BonkChess = {
         },
         {
           "name": "wagerMint",
+          "writable": true,
           "address": "C5uNXuqj3LecWoCXKwKaELyVJjQyUcPMGFxWcUwkbonk"
         },
         {
@@ -734,6 +826,7 @@ export type BonkChess = {
         },
         {
           "name": "wagerMint",
+          "writable": true,
           "address": "C5uNXuqj3LecWoCXKwKaELyVJjQyUcPMGFxWcUwkbonk"
         },
         {
@@ -992,6 +1085,32 @@ export type BonkChess = {
           "type": "string"
         }
       ]
+    },
+    {
+      "name": "verify",
+      "discriminator": [
+        133,
+        161,
+        141,
+        48,
+        120,
+        198,
+        88,
+        150
+      ],
+      "accounts": [
+        {
+          "name": "payer",
+          "writable": true,
+          "signer": true
+        }
+      ],
+      "args": [
+        {
+          "name": "timestamp",
+          "type": "u64"
+        }
+      ]
     }
   ],
   "accounts": [
@@ -1191,6 +1310,10 @@ export type BonkChess = {
     },
     {
       "name": "rating",
+      "serialization": "bytemuck",
+      "repr": {
+        "kind": "c"
+      },
       "type": {
         "kind": "struct",
         "fields": [
@@ -1204,7 +1327,12 @@ export type BonkChess = {
           },
           {
             "name": "handle",
-            "type": "string"
+            "type": {
+              "array": [
+                "u8",
+                15
+              ]
+            }
           },
           {
             "name": "bump",
