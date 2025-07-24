@@ -41,3 +41,17 @@ pub struct UpdateHandle<'info> {
     )]
     pub chess_program: Account<'info, ProgramData>,
 }
+
+pub fn verify(ctx: Context<Verify>, timestamp: u64) -> Result<()> {
+    msg!(
+        "Creating verify instruction. Lifetime 1 minute. {}",
+        timestamp
+    );
+    Ok(())
+}
+
+#[derive(Accounts)]
+pub struct Verify<'info> {
+    #[account(mut)]
+    pub payer: Signer<'info>,
+}

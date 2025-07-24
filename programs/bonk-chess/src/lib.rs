@@ -70,6 +70,10 @@ pub mod bonk_chess {
         instructions::profile::update_handle(ctx, handle)
     }
 
+    pub fn verify(ctx: Context<Verify>, timestamp: u64) -> Result<()> {
+        instructions::profile::verify(ctx, timestamp)
+    }
+
     pub fn initialize_prize(ctx: Context<InitializePrize>) -> Result<()> {
         instructions::prize::initialize_prize(ctx)
     }
