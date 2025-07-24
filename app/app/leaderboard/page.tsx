@@ -8,7 +8,7 @@ import { IdlAccounts } from "@coral-xyz/anchor";
 import { useWallet } from "@solana/wallet-adapter-react";
 import { PublicKey } from "@solana/web3.js";
 import Link from "next/link";
-import { Dispatch, SetStateAction, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import ChevronRight from "@heroicons/react/24/outline/ChevronRightIcon";
 import ChevronLeft from "@heroicons/react/24/outline/ChevronLeftIcon";
 
