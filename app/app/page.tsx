@@ -8,6 +8,7 @@ import Image from "next/image";
 import UsageStatistic from "@/components/UsageStatistic";
 import JupiterSwap from "@/components/JupiterSwap";
 import { TOKEN_MINT } from "@/lib/utils";
+import Link from "next/link";
 
 export default async function Home() {
   return (
@@ -15,9 +16,12 @@ export default async function Home() {
       <JupiterSwap mint={TOKEN_MINT.toBase58()} />
       {/* Board + Play Now */}
       <section className="mx-0 md:mx-auto flex flex-row gap-y-12 justify-center max-w-7xl mt-2 sm:mt-4 md:mt-12 px-6 lg:px-8 py-8">
-        <div className="invisible sm:visible max-w-0 mx-0 sm:mx-auto md:max-w-[400px] lg:max-w-[500px] cursor-pointer">
+        <Link
+          href={"/game"}
+          className="invisible sm:visible max-w-0 mx-0 sm:mx-auto md:max-w-[400px] lg:max-w-[500px] cursor-pointer"
+        >
           <BaseChessboard />
-        </div>
+        </Link>
         <div className="mx-auto flex flex-col items-center lg:w-1/3">
           <h1 className="mx-auto text-white font-extrabold text-3xl lg:text-4xl text-center w-3/4 sm:w-full mb-0">
             Play Chess on Solana!
@@ -30,13 +34,13 @@ export default async function Home() {
                 Play Now
               </span>
             </Button>
-            <Button>
+            <Button href={"/game"}>
               <span className="w-full font-bold text-start text-xl flex flex-row items-center">
                 <Handshake className="w-12 ml-8 lg:ml-16 mr-6" />
                 Play Friend
               </span>
             </Button>
-            <Button>
+            <Button href={"/game/trainer"}>
               <span className="w-full font-bold text-start text-xl flex flex-row items-center">
                 <Bonkbot className="w-12 ml-8 lg:ml-16 mr-6" />
                 Trainer
