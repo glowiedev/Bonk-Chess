@@ -102,7 +102,11 @@ export default function Page({ params }: { params: Promise<{ id: string }> }) {
       yourSide(publicKey) === "black" ? game!.playerBlack : game!.playerWhite
     );
     chess.load(game.fen);
-    if (chess.turn() === toShort(yourSide(publicKey))) {
+    if (
+      chess.turn() === toShort(yourSide(publicKey)) &&
+      isEitherSideMe(publicKey) &&
+      game.status.active
+    ) {
       try {
         const audio = new Audio("/sounds/bonk.mp3");
         audio.volume = 0.3;
