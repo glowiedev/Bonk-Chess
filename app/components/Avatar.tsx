@@ -13,6 +13,7 @@ export default function Avatar({
   handle?: string;
   className?: string;
 }) {
+  if (handle?.length === 0) handle = undefined;
   const [avatar, setAvatar] = useState<string>(
     handle
       ? "https://unavatar.io/x/" + handle

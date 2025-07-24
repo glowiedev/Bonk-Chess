@@ -16,10 +16,10 @@ export default function NameRender({
   const program = useProgram();
   const [name, setName] = useState(() => {
     try {
-      new PublicKey(address); // Validate the address format
+      new PublicKey(address);
       return shortenAddress(address);
     } catch {
-      return address; // Fallback for invalid addresses
+      return address;
     }
   });
   useEffect(() => {
