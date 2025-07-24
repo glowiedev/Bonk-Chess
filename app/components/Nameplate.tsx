@@ -7,6 +7,7 @@ import { useProgram } from "@/hooks/useProgram";
 import { useEffect, useState } from "react";
 import { PublicKey } from "@solana/web3.js";
 import { getPrimaryDomain } from "@bonfida/spl-name-service";
+import NameRender from "./NameRender";
 
 export default function Nameplate({
   address,
@@ -18,28 +19,11 @@ export default function Nameplate({
   side?: "b" | "w";
 }) {
   const program = useProgram();
-  const [name, setName] = useState(
-    address && address !== "11111111111111111111111111111111"
-      ? shortenAddress(address)
-      : "Waiting"
-  );
   const [handle, setHandle] = useState<string | undefined>(undefined);
   const [elo, setElo] = useState(1200);
   useEffect(() => {
     if (!address) return;
-    setName(
-      address && address !== "11111111111111111111111111111111"
-        ? shortenAddress(address)
-        : "Waiting"
-    );
     const promise = async () => {
-      try {
-        const { reverse } = await getPrimaryDomain(
-          program.provider.connection,
-          new PublicKey(address)
-        );
-        setName(reverse + ".sol");
-      } catch (e) {}
       try {
         const [ratingAccountPda, _bump] = PublicKey.findProgramAddressSync(
           [Buffer.from("rating"), new PublicKey(address).toBuffer()],
@@ -72,7 +56,7 @@ export default function Nameplate({
       />
       <div className="flex flex-col gap-y-0.5">
         <span className="text-white font-bold flex flex-row gap-x-1">
-          {name}{" "}
+          <NameRender address={address} handle={handle} />{" "}
           {address && <p className="text-gray-300 font-medium">({elo})</p>}
         </span>
         <span className="text-gray-300 font-bold">

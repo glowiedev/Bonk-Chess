@@ -10,28 +10,29 @@ export default function NameRender({
   address,
   handle,
 }: {
-  address: string;
+  address?: string;
   handle?: string;
 }) {
   const program = useProgram();
-  const [name, setName] = useState(() => {
-    try {
-      new PublicKey(address);
-      return shortenAddress(address);
-    } catch {
-      return address;
-    }
-  });
+  const [name, setName] = useState("Waiting");
   useEffect(() => {
     let isMounted = true;
+    if (!address) return;
+    if (address === "11111111111111111111111111111111") {
+      setName("Waiting");
+    } else {
+      setName(shortenAddress(new PublicKey(address)));
+    }
     const promise = async () => {
-      const { reverse } = await getPrimaryDomain(
-        program.provider.connection,
-        new PublicKey(address)
-      );
-      if (isMounted && reverse) {
-        setName(reverse + ".sol");
-      }
+      try {
+        const { reverse } = await getPrimaryDomain(
+          program.provider.connection,
+          new PublicKey(address)
+        );
+        if (isMounted && reverse) {
+          setName(reverse + ".sol");
+        }
+      } catch (ignored) {}
     };
     promise();
     return () => {
