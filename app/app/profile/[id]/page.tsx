@@ -299,7 +299,7 @@ export default function Page({ params }: { params: Promise<{ id: string }> }) {
   useEffect(() => {
     program.account.rating.fetch(profilePda).then(setProfile);
     program.account.game
-      .all()
+      .all([{ dataSize: 324 }])
       .then((games) =>
         setGames(
           games.filter(
