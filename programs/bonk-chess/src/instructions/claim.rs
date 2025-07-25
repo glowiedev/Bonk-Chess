@@ -5,7 +5,7 @@ use crate::{
         game::{Game, GameStatus},
         rating::Rating,
     },
-    util::distribution::calculate_distribution_amounts,
+    util::{distribution::calculate_distribution_amounts, elo::change_elo},
 };
 use anchor_lang::prelude::*;
 use anchor_spl::token::{self, CloseAccount, Mint, Token, TokenAccount, Transfer};
@@ -15,10 +15,17 @@ pub fn claim(ctx: Context<Claim>) -> Result<()> {
     let claimant = ctx.accounts.claimant.key();
     let game = &mut ctx.accounts.game;
     require!(game.wager_amount != 0, GameError::NotAWageredGame);
+    require!(
+        (claimant == game.player_white && game.player_white_delegate != Pubkey::default())
+            || (claimant == game.player_black && game.player_white_delegate != Pubkey::default()),
+        GameError::NotYourGame
+    );
     let decimals = u64::pow(10, ctx.accounts.wager_mint.decimals as u32);
     let wager_with_decimals = game.wager_amount * decimals;
     if game.status == GameStatus::Active
-        && Clock::get()?.unix_timestamp - game.last_move_timestamp > 900
+        && ((game.last_move_timestamp == 0
+            && Clock::get()?.unix_timestamp - game.game_start_timestamp > 900)
+            || Clock::get()?.unix_timestamp - game.last_move_timestamp > 900)
     {
         let current_board: Chess = Fen::from_ascii(game.fen.as_bytes())
             .map_err(|_| error!(GameError::InvalidFen))
@@ -34,15 +41,23 @@ pub fn claim(ctx: Context<Claim>) -> Result<()> {
         };
         game.status = status;
         msg!("Game timed out. {}", winner);
+        let mut rating_white = ctx.accounts.rating_white.load_mut()?;
+        let mut rating_black = ctx.accounts.rating_black.load_mut()?;
+        let change = change_elo(rating_white.elo, rating_black.elo, game.status.clone());
+        if change.0 > 0 {
+            rating_white.elo = rating_white.elo.saturating_add(change.0 as u16);
+        } else {
+            rating_white.elo = rating_white.elo.saturating_sub(change.0.abs() as u16);
+        }
+        if change.1 > 0 {
+            rating_black.elo = rating_black.elo.saturating_add(change.1 as u16);
+        } else {
+            rating_black.elo = rating_black.elo.saturating_sub(change.1.abs() as u16);
+        }
     }
     require!(
         game.status != GameStatus::Active,
         GameError::GameNotFinishedOrTimedOut
-    );
-    require!(
-        (claimant == game.player_white && game.player_white_delegate != Pubkey::default())
-            || (claimant == game.player_black && game.player_white_delegate != Pubkey::default()),
-        GameError::NotYourGame
     );
     let wager_amount = calculate_distribution_amounts(wager_with_decimals, decimals);
     let wager_amount = wager_with_decimals - (wager_amount.0 + wager_amount.1);
@@ -81,8 +96,6 @@ pub fn claim(ctx: Context<Claim>) -> Result<()> {
         GameStatus::WhiteWon | GameStatus::BlackWon => {
             require_keys_neq!(game.player_black, Pubkey::default(), GameError::NotYourGame);
             require_keys_neq!(game.player_white, Pubkey::default(), GameError::NotYourGame);
-            let mut rating_white = ctx.accounts.rating_white.load_mut()?;
-            let mut rating_black = ctx.accounts.rating_black.load_mut()?;
             let winner = if game.status == GameStatus::WhiteWon {
                 game.player_white
             } else {

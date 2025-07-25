@@ -42,7 +42,7 @@ pub struct UpdateHandle<'info> {
     pub chess_program: Account<'info, ProgramData>,
 }
 
-pub fn verify(ctx: Context<Verify>, timestamp: u64) -> Result<()> {
+pub fn verify(_ctx: Context<Verify>, timestamp: u64) -> Result<()> {
     msg!(
         "Creating verify instruction. Lifetime 1 minute. {}",
         timestamp

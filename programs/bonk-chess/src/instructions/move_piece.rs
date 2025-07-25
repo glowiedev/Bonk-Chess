@@ -1,6 +1,7 @@
 use crate::errors::GameError;
 use crate::state::game::{Game, GameStatus};
 use crate::state::rating::Rating;
+use crate::util::elo::change_elo;
 use anchor_lang::prelude::*;
 use shakmaty::{fen::Fen, Chess, Color, Outcome, Position};
 
@@ -56,10 +57,18 @@ pub fn move_piece(ctx: Context<Move>, fen: String) -> Result<()> {
         };
         game.status = status;
         msg!(message);
-        if game.wager_amount != 0 {
-            // Do Rating stuff here
-            let mut rating_white = ctx.accounts.rating_white.load_mut()?;
-            let mut rating_black = ctx.accounts.rating_black.load_mut()?;
+        let mut rating_white = ctx.accounts.rating_white.load_mut()?;
+        let mut rating_black = ctx.accounts.rating_black.load_mut()?;
+        let change = change_elo(rating_white.elo, rating_black.elo, game.status.clone());
+        if change.0 > 0 {
+            rating_white.elo = rating_white.elo.saturating_add(change.0 as u16);
+        } else {
+            rating_white.elo = rating_white.elo.saturating_sub(change.0.abs() as u16);
+        }
+        if change.1 > 0 {
+            rating_black.elo = rating_black.elo.saturating_add(change.1 as u16);
+        } else {
+            rating_black.elo = rating_black.elo.saturating_sub(change.1.abs() as u16);
         }
     }
     Ok(())
@@ -90,10 +99,18 @@ pub fn capitulate(ctx: Context<Capitulate>) -> Result<()> {
     } else {
         game.status = GameStatus::WhiteWon;
     }
-    if game.wager_amount != 0 {
-        // Do Rating stuff here
-        let mut rating_white = ctx.accounts.rating_white.load_mut()?;
-        let mut rating_black = ctx.accounts.rating_black.load_mut()?;
+    let mut rating_white = ctx.accounts.rating_white.load_mut()?;
+    let mut rating_black = ctx.accounts.rating_black.load_mut()?;
+    let change = change_elo(rating_white.elo, rating_black.elo, game.status.clone());
+    if change.0 > 0 {
+        rating_white.elo = rating_white.elo.saturating_add(change.0 as u16);
+    } else {
+        rating_white.elo = rating_white.elo.saturating_sub(change.0.abs() as u16);
+    }
+    if change.1 > 0 {
+        rating_black.elo = rating_black.elo.saturating_add(change.1 as u16);
+    } else {
+        rating_black.elo = rating_black.elo.saturating_sub(change.1.abs() as u16);
     }
     Ok(())
 }
