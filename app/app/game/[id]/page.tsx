@@ -25,6 +25,51 @@ import { getDelegate } from "@/hooks/useGameDelegate";
 import Clock from "@/components/Clock";
 import { BN } from "bn.js";
 
+const WagerButton = ({
+  game,
+  publicKey,
+  lastMoveTimestamp,
+  claimWager,
+}: {
+  game: IdlAccounts<BonkChess>["game"];
+  publicKey: PublicKey | null;
+  lastMoveTimestamp: number;
+  claimWager: () => Promise<void>;
+}) => {
+  if (!game || game.wagerAmount.isZero()) {
+    return null;
+  }
+  const isCreator = game.playerWhite.equals(publicKey || PublicKey.unique());
+  const isOpponent = game.playerBlack.equals(publicKey || PublicKey.unique());
+  const isParticipant = isCreator || isOpponent;
+  const isWaiting = !!game.status.waitingForOpponent;
+  const isActive = !!game.status.active;
+  const isGameOver =
+    !!game.status.whiteWon || !!game.status.blackWon || !!game.status.draw;
+  const hasTimedOut =
+    isActive && Math.floor(Date.now() / 1000) - lastMoveTimestamp > 900;
+  const canCancel = isWaiting && isCreator;
+  const canClaimWin =
+    (game.status.whiteWon && isCreator) || (game.status.blackWon && isOpponent);
+  const canClaimDraw = game.status.draw && isParticipant;
+  const canClaimTimeout = hasTimedOut && isParticipant;
+  const isEnabled = canCancel || canClaimWin || canClaimDraw || canClaimTimeout;
+  if (!isWaiting && !isActive && !isGameOver) {
+    return null;
+  }
+  const buttonText = isWaiting ? "Cancel Wager" : "Claim Wager";
+  return (
+    <Button
+      className="flex flex-col items-center w-2/3"
+      onClick={claimWager}
+      disabled={!isEnabled}
+      primary
+    >
+      <span className="w-full py-1 items-center text-lg">{buttonText}</span>
+    </Button>
+  );
+};
+
 export default function Page({ params }: { params: Promise<{ id: string }> }) {
   let { id } = React.use(params);
   const program = useProgram();
@@ -384,39 +429,12 @@ export default function Page({ params }: { params: Promise<{ id: string }> }) {
                     Capitulate
                   </span>
                 </Button>
-                <Button
-                  className="flex flex-col items-center w-2/3"
-                  onClick={claimWager}
-                  disabled={
-                    !!game?.status.waitingForOpponent ||
-                    !!game?.status.active ||
-                    game?.wagerAmount.toNumber() === 0
-                  }
-                  primary
-                >
-                  <span className="w-full py-1 items-center text-lg">
-                    Claim Wager
-                  </span>
-                </Button>
-                {game?.wagerAmount.gt(new BN(0)) &&
-                  (((game?.status.whiteWon ||
-                    game?.status.waitingForOpponent) &&
-                    game?.playerWhite.equals(publicKey!)) ||
-                    (game?.status.blackWon &&
-                      game?.playerBlack.equals(publicKey!)) ||
-                    (game?.status.draw && isEitherSideMe(publicKey!))) && (
-                    <Button
-                      className="flex flex-col items-center w-2/3"
-                      onClick={claimWager}
-                      primary
-                    >
-                      <span className="w-full py-1 items-center text-lg">
-                        {game?.status.waitingForOpponent
-                          ? "Cancel Wager"
-                          : "Claim Wager"}
-                      </span>
-                    </Button>
-                  )}
+                <WagerButton
+                  game={game!}
+                  publicKey={publicKey}
+                  lastMoveTimestamp={lastMoveTimestamp}
+                  claimWager={claimWager}
+                />
               </div>
             </div>
           </div>
