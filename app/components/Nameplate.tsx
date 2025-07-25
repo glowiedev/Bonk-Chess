@@ -1,12 +1,9 @@
 "use client";
 
-import { shortenAddress } from "@/lib/utils";
 import Avatar from "./Avatar";
-import { usePrimaryDomain } from "@bonfida/sns-react";
 import { useProgram } from "@/hooks/useProgram";
 import { useEffect, useState } from "react";
 import { PublicKey } from "@solana/web3.js";
-import { getPrimaryDomain } from "@bonfida/spl-name-service";
 import NameRender from "./NameRender";
 
 export default function Nameplate({
