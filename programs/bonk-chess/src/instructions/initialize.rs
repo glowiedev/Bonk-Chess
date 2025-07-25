@@ -37,8 +37,8 @@ pub fn initialize(
 pub struct Initialize<'info> {
     #[account(init, payer = player, space = Game::LEN, seeds = [b"game", game_seed.as_ref()], bump)]
     pub game: Account<'info, Game>,
-    #[account(mut, seeds = [b"rating", player.key().as_ref()], bump = rating.bump)]
-    pub rating: Account<'info, Rating>,
+    #[account(mut, seeds = [b"rating", player.key().as_ref()], bump)]
+    pub rating: AccountLoader<'info, Rating>,
     #[account(mut)]
     pub player: Signer<'info>,
     pub system_program: Program<'info, System>,
@@ -50,10 +50,18 @@ pub fn initialize_wager(
     wager_amount: u64,
     opponent: Option<Pubkey>,
 ) -> Result<()> {
+    let decimals = u64::pow(10, ctx.accounts.wager_mint.decimals as u32);
+    let wager_with_decimals = wager_amount * decimals;
     // Ensure Wager is more than or equal to 10k tokens.
-    require!(wager_amount >= 10000000000, GameError::WagerTooSmall);
+    require!(
+        wager_with_decimals >= 10_000 * decimals,
+        GameError::WagerTooSmall
+    );
     // Ensure Wager is less than or equal to 1m tokens.
-    require!(wager_amount <= 1000000000000, GameError::WagerTooLarge);
+    require!(
+        wager_with_decimals <= 1_000_000 * decimals,
+        GameError::WagerTooLarge
+    );
     let player = ctx.accounts.player.key();
     if let Some(opponent) = opponent {
         require_keys_neq!(opponent, player, GameError::PlayerCannotJoinOwnGame);
@@ -70,7 +78,7 @@ pub fn initialize_wager(
     game.bump = ctx.bumps.game;
     game.vault_bump = ctx.bumps.token_vault;
     msg!("Creating Chess Game as White.");
-    let (burn_amount, prize_amount) = calculate_distribution_amounts(wager_amount);
+    let (burn_amount, prize_amount) = calculate_distribution_amounts(wager_with_decimals, decimals);
     token::transfer(
         CpiContext::new(
             ctx.accounts.token_program.to_account_info(),
@@ -80,7 +88,7 @@ pub fn initialize_wager(
                 authority: ctx.accounts.player.to_account_info(),
             },
         ),
-        wager_amount - (burn_amount + prize_amount),
+        wager_with_decimals - (burn_amount + prize_amount),
     )?;
     token::transfer(
         CpiContext::new(
@@ -113,11 +121,12 @@ pub fn initialize_wager(
 pub struct InitializeWager<'info> {
     #[account(init, payer = player, space = Game::LEN, seeds = [b"game", game_seed.as_ref()], bump)]
     pub game: Account<'info, Game>,
-    #[account(mut, seeds = [b"rating", player.key().as_ref()], bump = rating.bump)]
-    pub rating: Account<'info, Rating>,
+    #[account(mut, seeds = [b"rating", player.key().as_ref()], bump)]
+    pub rating: AccountLoader<'info, Rating>,
     #[account(mut)]
     pub player: Signer<'info>,
     #[account(
+        mut,
         address = TOKEN_MINT
     )]
     pub wager_mint: Account<'info, Mint>,
