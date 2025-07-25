@@ -114,33 +114,37 @@ export default function Page() {
   const program = useProgram();
   const { publicKey } = useWallet();
   const [myProfile, setMyProfile] = useState<Profile>();
-  const [allProfiles, setAllProfiles] = useState<Profile[]>();
+  const [allProfiles, setAllProfiles] = useState<Profile[]>([]);
   const [otherProfiles, setOtherProfiles] = useState<Profile[]>([]);
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 10;
   useEffect(() => {
-    const promise = async () => {
-      const ratings = (await program.account.rating.all())
+    const fetchProfiles = async () => {
+      const ratingsData = (await program.account.rating.all())
         .map((cb) => ({
           profile: cb.account,
           id: cb.publicKey,
         }))
         .sort((a, b) => b.profile.elo - a.profile.elo);
-      setAllProfiles(ratings);
-      setOtherProfiles(
-        ratings.filter(
-          (predicate) =>
-            !predicate.profile.player.equals(publicKey || PublicKey.unique())
-        )
-      );
-      setMyProfile(
-        ratings.find((predicate) =>
-          predicate.profile.player.equals(publicKey || PublicKey.unique())
-        )
-      );
+      setAllProfiles(ratingsData);
+      if (publicKey) {
+        const userProfile = ratingsData.find((p) =>
+          p.profile.player.equals(publicKey)
+        );
+        setMyProfile(userProfile);
+        setOtherProfiles(
+          ratingsData.filter((p) => !p.profile.player.equals(publicKey))
+        );
+      } else {
+        setMyProfile(undefined);
+        setOtherProfiles(ratingsData);
+      }
     };
-    promise();
+    fetchProfiles();
   }, [program, publicKey]);
+  const myRank = myProfile
+    ? allProfiles.findIndex((p) => p.id.equals(myProfile.id)) + 1
+    : 0;
   const totalPages = Math.ceil(otherProfiles.length / itemsPerPage);
   const paginatedProfiles = otherProfiles.slice(
     (currentPage - 1) * itemsPerPage,
@@ -172,24 +176,26 @@ export default function Page() {
             </tr>
           </thead>
           <tbody>
-            {myProfile && (
+            {myProfile && myRank > 0 && (
               <ProfileRow
                 profile={myProfile.profile}
-                rank={
-                  (allProfiles?.findIndex((predicate) =>
-                    predicate.id.equals(myProfile.id)
-                  ) || 0) + 1
-                }
+                rank={myRank}
                 isCurrentUser={true}
               />
             )}
-            {paginatedProfiles.map((p, idx) => (
-              <ProfileRow
-                key={idx}
-                profile={p.profile}
-                rank={currentPage * 10 - 10 + idx + 1}
-              />
-            ))}
+            {paginatedProfiles.map((p, idx) => {
+              const baseRank = (currentPage - 1) * itemsPerPage + idx + 1;
+              const finalRank =
+                myProfile && baseRank >= myRank ? baseRank + 1 : baseRank;
+
+              return (
+                <ProfileRow
+                  key={p.id.toBase58()}
+                  profile={p.profile}
+                  rank={finalRank}
+                />
+              );
+            })}
           </tbody>
         </table>
         <Pagination
