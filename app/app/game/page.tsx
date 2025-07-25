@@ -292,7 +292,11 @@ function GameLobby({
   >([]);
   useEffect(() => {
     const promise = async () => {
-      let games = await program.account.game.all();
+      let games = await program.account.game.all([
+        {
+          dataSize: 324,
+        },
+      ]);
       games = games.filter(
         (predicate) =>
           predicate.account.status.waitingForOpponent &&

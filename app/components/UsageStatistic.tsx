@@ -12,7 +12,7 @@ export default function UsageStatistic({}: {}) {
     const promise = async () => {
       let game_accounts = [];
       try {
-        game_accounts = await program.account.game.all();
+        game_accounts = await program.account.game.all([{ dataSize: 324 }]);
         setGames(game_accounts.length);
       } catch (e) {
         console.log(
