@@ -287,6 +287,9 @@ function GameLobby({
   const [wagerGames, setWagerGames] = useState<
     { fen: string; id: PublicKey; wager: number }[]
   >([]);
+  const [invitedGames, setInvitedGames] = useState<
+    { fen: string; id: PublicKey; wager: number }[]
+  >([]);
   useEffect(() => {
     const promise = async () => {
       let games = await program.account.game.all();
@@ -315,6 +318,15 @@ function GameLobby({
             id: cb.publicKey,
           }))
       );
+      setInvitedGames(
+        games
+          .filter((predicate) => predicate.account.opponent?.equals(address))
+          .map((cb) => ({
+            fen: cb.account.fen,
+            id: cb.publicKey,
+            wager: cb.account.wagerAmount.toNumber(),
+          }))
+      );
     };
     promise();
   }, [program]);
@@ -334,26 +346,27 @@ function GameLobby({
     const nullableRatingAccount = await program.account.rating.fetchNullable(
       ratingAccountPda
     );
-    const tx = wager
-      ? program.methods.joinWager().accountsStrict({
-          game: id,
-          rating: ratingAccountPda,
-          player: address,
-          wagerMint: TOKEN_MINT,
-          prizePool: prizePoolPda,
-          tokenVault: vaultPda,
-          playerTokenAccount: getAssociatedTokenAddressSync(
-            TOKEN_MINT,
-            address
-          ),
-          tokenProgram: TOKEN_PROGRAM_ID,
-          systemProgram: SystemProgram.programId,
-        })
-      : program.methods.join().accountsStrict({
-          game: id,
-          rating: ratingAccountPda,
-          player: address,
-        });
+    const tx =
+      wager && wager > 0
+        ? program.methods.joinWager().accountsStrict({
+            game: id,
+            rating: ratingAccountPda,
+            player: address,
+            wagerMint: TOKEN_MINT,
+            prizePool: prizePoolPda,
+            tokenVault: vaultPda,
+            playerTokenAccount: getAssociatedTokenAddressSync(
+              TOKEN_MINT,
+              address
+            ),
+            tokenProgram: TOKEN_PROGRAM_ID,
+            systemProgram: SystemProgram.programId,
+          })
+        : program.methods.join().accountsStrict({
+            game: id,
+            rating: ratingAccountPda,
+            player: address,
+          });
     try {
       const delegate = Keypair.generate();
       await wallet?.adapter
@@ -403,6 +416,30 @@ function GameLobby({
       </h1>
       {games.length > 0 || wagerGames.length > 0 ? (
         <div className="flex flex-col items-center w-full max-h-[65vh] overflow-scroll">
+          {invitedGames.length > 0 && (
+            <>
+              <h2 className="text-white font-bold text-3xl self-start w-[90%] mx-auto">
+                Your Invites
+              </h2>
+              <div className="mx-4 w-[90%] grid grid-cols-4 gap-2">
+                {invitedGames.map((game, idx) => {
+                  const options: ChessboardOptions = {
+                    position: game.fen,
+                  };
+                  return (
+                    <div key={idx}>
+                      <div
+                        onClick={() => joinGame(game.id, game.wager)}
+                        className="cursor-pointer"
+                      >
+                        <BaseChessboard options={options} />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </>
+          )}
           {games.length > 0 && (
             <>
               <h2 className="text-white font-bold text-3xl self-start w-[90%] mx-auto">
