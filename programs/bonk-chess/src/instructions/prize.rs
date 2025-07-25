@@ -28,14 +28,11 @@ pub struct InitializePrize<'info> {
 }
 
 pub fn distribute_prize(ctx: Context<DistributePrize>) -> Result<()> {
-    require!(
-        ctx.accounts.winner1.elo >= ctx.accounts.winner2.elo,
-        PrizeError::WinnersNotInOrder
-    );
-    require!(
-        ctx.accounts.winner2.elo >= ctx.accounts.winner3.elo,
-        PrizeError::WinnersNotInOrder
-    );
+    let winner1 = &mut ctx.accounts.winner1.load_mut()?;
+    let winner2 = &mut ctx.accounts.winner2.load_mut()?;
+    let winner3 = &mut ctx.accounts.winner3.load_mut()?;
+    require!(winner1.elo >= winner2.elo, PrizeError::WinnersNotInOrder);
+    require!(winner2.elo >= winner3.elo, PrizeError::WinnersNotInOrder);
 
     let total_prize = ctx.accounts.prize_pool.amount;
     if total_prize == 0 {
@@ -111,25 +108,22 @@ pub struct DistributePrize<'info> {
     pub wager_mint: Account<'info, Mint>,
     #[account(mut, seeds = [b"prize", wager_mint.key().as_ref()], bump, token::mint = wager_mint, token::authority = prize_pool)]
     pub prize_pool: Account<'info, TokenAccount>,
-    #[account(seeds = [b"rating", winner1.player.as_ref()], bump = winner1.bump)]
-    pub winner1: Account<'info, Rating>,
+    #[account(seeds = [b"rating", winner1_token_account.owner.as_ref()], bump)]
+    pub winner1: AccountLoader<'info, Rating>,
     #[account(
-            constraint = winner1_token_account.mint == wager_mint.key(),
-            constraint = winner1_token_account.owner == winner1.player.key()
+            constraint = winner1_token_account.mint == wager_mint.key()
         )]
     pub winner1_token_account: Account<'info, TokenAccount>,
-    #[account(seeds = [b"rating", winner2.player.as_ref()], bump = winner2.bump)]
-    pub winner2: Account<'info, Rating>,
+    #[account(seeds = [b"rating", winner2_token_account.owner.as_ref()], bump)]
+    pub winner2: AccountLoader<'info, Rating>,
     #[account(
-            constraint = winner2_token_account.mint == wager_mint.key(),
-            constraint = winner2_token_account.owner == winner2.player.key()
+            constraint = winner2_token_account.mint == wager_mint.key()
         )]
     pub winner2_token_account: Account<'info, TokenAccount>,
-    #[account(seeds = [b"rating", winner3.player.as_ref()], bump = winner3.bump)]
-    pub winner3: Account<'info, Rating>,
+    #[account(seeds = [b"rating", winner3_token_account.owner.as_ref()], bump)]
+    pub winner3: AccountLoader<'info, Rating>,
     #[account(
-            constraint = winner3_token_account.mint == wager_mint.key(),
-            constraint = winner3_token_account.owner == winner3.player.key()
+            constraint = winner3_token_account.mint == wager_mint.key()
         )]
     pub winner3_token_account: Account<'info, TokenAccount>,
     pub authority: Signer<'info>,

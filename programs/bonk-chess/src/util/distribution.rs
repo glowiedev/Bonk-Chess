@@ -1,7 +1,8 @@
-pub fn calculate_distribution_amounts(total: u64) -> (u64, u64) {
-    let burn_fee = if total > 500000000000 { 0.04 } else { 0.09 };
-    (
-        (burn_fee * total as f64) as u64,
-        (0.01 * total as f64) as u64,
-    )
+pub fn calculate_distribution_amounts(total: u64, decimals: u64) -> (u64, u64) {
+    let burn_fee = if total > (500_000 * decimals as u64) {
+        4
+    } else {
+        9
+    };
+    ((total * burn_fee) / 100, (total * 1) / 100)
 }

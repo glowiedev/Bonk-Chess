@@ -24,7 +24,6 @@ pub enum GameError {
     NotTheWinner,
     #[msg("You are not invited to this game.")]
     NotInvited,
-
     // Wagers
     #[msg("You must provide a larger wager.")]
     WagerTooSmall,

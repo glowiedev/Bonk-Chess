@@ -24,6 +24,7 @@ impl Game {
         + PUBLIC_KEY_LENGTH
         + PUBLIC_KEY_LENGTH
         + PUBLIC_KEY_LENGTH
+        + (1 + PUBLIC_KEY_LENGTH)
         + MAX_FEN_LENGTH
         + ENUM_LENGTH
         + U64_LENGTH

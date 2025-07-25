@@ -15,6 +15,8 @@ pub fn claim(ctx: Context<Claim>) -> Result<()> {
     let claimant = ctx.accounts.claimant.key();
     let game = &mut ctx.accounts.game;
     require!(game.wager_amount != 0, GameError::NotAWageredGame);
+    let decimals = u64::pow(10, ctx.accounts.wager_mint.decimals as u32);
+    let wager_with_decimals = game.wager_amount * decimals;
     if game.status == GameStatus::Active
         && Clock::get()?.unix_timestamp - game.last_move_timestamp > 900
     {
@@ -42,36 +44,45 @@ pub fn claim(ctx: Context<Claim>) -> Result<()> {
             || (claimant == game.player_black && game.player_white_delegate != Pubkey::default()),
         GameError::NotYourGame
     );
-    let wager_amount = calculate_distribution_amounts(game.wager_amount);
-    let wager_amount = game.wager_amount - (wager_amount.0 + wager_amount.1);
+    let wager_amount = calculate_distribution_amounts(wager_with_decimals, decimals);
+    let wager_amount = wager_with_decimals - (wager_amount.0 + wager_amount.1);
+    let seed = game.seed.clone();
+    let game_seeds = &[b"game".as_ref(), seed.as_ref(), &[game.bump]];
+    let signer_seeds = &[&game_seeds[..]];
     match game.status {
         GameStatus::WaitingForOpponent => {
             require_keys_eq!(claimant, game.player_white, GameError::NotYourGame);
             msg!("Game Cancelled. Returning wager.");
             token::transfer(
-                CpiContext::new(
+                CpiContext::new_with_signer(
                     ctx.accounts.token_program.to_account_info(),
                     Transfer {
                         from: ctx.accounts.token_vault.to_account_info(),
                         to: ctx.accounts.claimant_token_account.to_account_info(),
                         authority: game.to_account_info(),
                     },
+                    signer_seeds,
                 ),
                 wager_amount,
             )?;
-            token::close_account(CpiContext::new(
+            token::close_account(CpiContext::new_with_signer(
                 ctx.accounts.token_program.to_account_info(),
                 CloseAccount {
                     account: ctx.accounts.token_vault.to_account_info(),
                     destination: ctx.accounts.claimant.to_account_info(),
                     authority: game.to_account_info(),
                 },
+                signer_seeds,
             ))?;
             msg!("Closed vault.");
             game.status = GameStatus::Draw;
             game.player_white_delegate = Pubkey::default();
         }
         GameStatus::WhiteWon | GameStatus::BlackWon => {
+            require_keys_neq!(game.player_black, Pubkey::default(), GameError::NotYourGame);
+            require_keys_neq!(game.player_white, Pubkey::default(), GameError::NotYourGame);
+            let mut rating_white = ctx.accounts.rating_white.load_mut()?;
+            let mut rating_black = ctx.accounts.rating_black.load_mut()?;
             let winner = if game.status == GameStatus::WhiteWon {
                 game.player_white
             } else {
@@ -80,23 +91,25 @@ pub fn claim(ctx: Context<Claim>) -> Result<()> {
             require_keys_eq!(claimant, winner, GameError::NotTheWinner);
             msg!("Victory claimed! Redeeming wager.");
             token::transfer(
-                CpiContext::new(
+                CpiContext::new_with_signer(
                     ctx.accounts.token_program.to_account_info(),
                     Transfer {
                         from: ctx.accounts.token_vault.to_account_info(),
                         to: ctx.accounts.claimant_token_account.to_account_info(),
                         authority: game.to_account_info(),
                     },
+                    signer_seeds,
                 ),
                 wager_amount.checked_mul(2).unwrap(),
             )?;
-            token::close_account(CpiContext::new(
+            token::close_account(CpiContext::new_with_signer(
                 ctx.accounts.token_program.to_account_info(),
                 CloseAccount {
                     account: ctx.accounts.token_vault.to_account_info(),
                     destination: ctx.accounts.claimant.to_account_info(),
                     authority: game.to_account_info(),
                 },
+                signer_seeds,
             ))?;
             msg!("Closed vault.");
             game.player_white_delegate = Pubkey::default();
@@ -105,13 +118,14 @@ pub fn claim(ctx: Context<Claim>) -> Result<()> {
         GameStatus::Draw => {
             msg!("Draw detected. Returning wager.");
             token::transfer(
-                CpiContext::new(
+                CpiContext::new_with_signer(
                     ctx.accounts.token_program.to_account_info(),
                     Transfer {
                         from: ctx.accounts.token_vault.to_account_info(),
                         to: ctx.accounts.claimant_token_account.to_account_info(),
                         authority: game.to_account_info(),
                     },
+                    signer_seeds,
                 ),
                 wager_amount,
             )?;
@@ -123,13 +137,14 @@ pub fn claim(ctx: Context<Claim>) -> Result<()> {
             if game.player_white_delegate == Pubkey::default()
                 && game.player_black_delegate == Pubkey::default()
             {
-                token::close_account(CpiContext::new(
+                token::close_account(CpiContext::new_with_signer(
                     ctx.accounts.token_program.to_account_info(),
                     CloseAccount {
                         account: ctx.accounts.token_vault.to_account_info(),
                         destination: ctx.accounts.claimant.to_account_info(),
                         authority: game.to_account_info(),
                     },
+                    signer_seeds,
                 ))?;
                 msg!("Both players have reclaimed their wager. Closed vault.");
             }
@@ -143,10 +158,10 @@ pub fn claim(ctx: Context<Claim>) -> Result<()> {
 pub struct Claim<'info> {
     #[account(mut, seeds = [b"game", game.seed.as_ref()], bump = game.bump)]
     pub game: Account<'info, Game>,
-    #[account(mut, seeds = [b"rating", game.player_white.key().as_ref()], bump = rating_white.bump)]
-    pub rating_white: Account<'info, Rating>,
-    #[account(mut, seeds = [b"rating", game.player_black.key().as_ref()], bump = rating_black.bump)]
-    pub rating_black: Account<'info, Rating>,
+    #[account(mut, seeds = [b"rating", game.player_white.key().as_ref()], bump)]
+    pub rating_white: AccountLoader<'info, Rating>,
+    #[account(mut, seeds = [b"rating", game.player_black.key().as_ref()], bump)]
+    pub rating_black: AccountLoader<'info, Rating>,
     #[account(mut)]
     pub claimant: Signer<'info>,
     #[account(

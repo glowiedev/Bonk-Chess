@@ -50,6 +50,10 @@ pub mod bonk_chess {
         instructions::move_piece::move_piece(ctx, fen)
     }
 
+    pub fn capitulate(ctx: Context<Capitulate>) -> Result<()> {
+        instructions::move_piece::capitulate(ctx)
+    }
+
     pub fn claim(ctx: Context<Claim>) -> Result<()> {
         instructions::claim::claim(ctx)
     }
@@ -64,6 +68,10 @@ pub mod bonk_chess {
 
     pub fn update_handle(ctx: Context<UpdateHandle>, handle: String) -> Result<()> {
         instructions::profile::update_handle(ctx, handle)
+    }
+
+    pub fn verify(ctx: Context<Verify>, timestamp: u64) -> Result<()> {
+        instructions::profile::verify(ctx, timestamp)
     }
 
     pub fn initialize_prize(ctx: Context<InitializePrize>) -> Result<()> {
