@@ -179,7 +179,7 @@ export default function Page({ params }: { params: Promise<{ id: string }> }) {
     const calculateSeconds = () => {
       if (gameStartTimestamp > 0) {
         if (lastMoveTimestamp > 0 && game!.status.active) {
-          setElapsedSeconds(Math.floor(Date.now() / 1000) - lastMoveTimestamp);
+          setElapsedSeconds(Math.floor(Date.now() / 1000) - gameStartTimestamp);
         } else if (lastMoveTimestamp === 0 && game!.status.active) {
           setElapsedSeconds(0);
         } else if (lastMoveTimestamp > 0 && !game!.status.active) {
