@@ -15,7 +15,7 @@ interface SolanaProviderProps {
 }
 
 export const SolanaProvider: FC<SolanaProviderProps> = ({ children }) => {
-  const endpoint = "https://rpc.letsbonkchess.fun";
+  const endpoint = "https://letsbonkchess.fun/rpc";
   const wallets = useMemo(() => [], []);
   return (
     <ConnectionProvider endpoint={endpoint}>
