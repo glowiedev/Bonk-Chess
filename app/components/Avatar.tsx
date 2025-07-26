@@ -19,7 +19,7 @@ export default function Avatar({
   );
   useEffect(() => {
     if (handle && handle.length > 0) {
-      setAvatar("https://unavatar.io/x/" + handle);
+      setAvatar("https://unavatar.io/x/" + handle + "?ttl=1h");
     } else if (address) {
       generateIdenteapot(address, "bonkchess").then(setAvatar);
     }
