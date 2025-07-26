@@ -427,7 +427,7 @@ function GameLobby({
         Join Game
       </h1>
       {games.length > 0 || wagerGames.length > 0 ? (
-        <div className="flex flex-col items-center w-full max-h-[65vh] no-scrollbar overflow-scroll">
+        <div className="flex flex-col items-center w-full max-h-[65vh] no-scrollbar grow overflow-scroll">
           {invitedGames.length > 0 && (
             <>
               <h2 className="text-white font-bold text-3xl self-start w-[90%] mx-auto mt-2">
@@ -481,7 +481,7 @@ function GameLobby({
               <h2 className="text-white font-bold text-3xl self-start w-[90%] mx-auto mt-2">
                 Wager
               </h2>
-              <div className="mx-4 w-[90%] grid grid-cols-4 gap-2 grow no-scrollbar">
+              <div className="mx-4 w-[90%] grid grid-cols-4 gap-2 no-scrollbar">
                 {wagerGames.map((game, idx) => {
                   const options: ChessboardOptions = {
                     position: game.fen,
