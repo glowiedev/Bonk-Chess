@@ -81,9 +81,8 @@ export default function Page({ params }: { params: Promise<{ id: string }> }) {
   const [game, setGame] = useState<IdlAccounts<BonkChess>["game"]>();
   const chessInternalRef = useRef(new Chess());
   const chess = chessInternalRef.current;
-  const [subscriptionId, setSubscriptionId] = useState<number | undefined>(
-    undefined
-  );
+  const subscriptionIdRef = useRef<number | null>(null);
+  const isMountedRef = useRef(true);
   function toOpposite(colour: "white" | "black"): "white" | "black" {
     return colour === "white" ? "black" : "white";
   }
@@ -109,33 +108,41 @@ export default function Page({ params }: { params: Promise<{ id: string }> }) {
       .catch((e) => {
         router.push("/");
       });
-    let isMounted = true;
-    const subscribe = async () => {
+  }, [id, program, router]);
+  useEffect(() => {
+    isMountedRef.current = true;
+    const subscribeToGame = () => {
+      if (!isMountedRef.current) return;
       try {
-        let sub = program.provider.connection.onAccountChange(
+        const subId = program.provider.connection.onAccountChange(
           new PublicKey(id),
-          (info, _) =>
-            setGame(
-              program.coder.accounts.decode(
-                "game",
-                info.data
-              ) as IdlAccounts<BonkChess>["game"]
-            )
+          (accountInfo, context) => {
+            const newGameState = program.coder.accounts.decode(
+              "game",
+              accountInfo.data
+            );
+            setGame(newGameState as IdlAccounts<BonkChess>["game"]);
+          },
+          { commitment: "processed" }
         );
-        setSubscriptionId(sub);
-        return sub;
-      } catch (e) {}
-    };
-    subscribe().then((sub) => {
-      console.log("Subscribed " + sub);
-    });
-    return () => {
-      isMounted = false;
-      if (subscriptionId) {
-        program.provider.connection.removeAccountChangeListener(subscriptionId);
+        subscriptionIdRef.current = subId;
+      } catch (error) {
+        setTimeout(() => {
+          subscribeToGame();
+        }, 5000);
       }
     };
-  }, []);
+    subscribeToGame();
+    return () => {
+      isMountedRef.current = false;
+      if (subscriptionIdRef.current) {
+        program.provider.connection.removeAccountChangeListener(
+          subscriptionIdRef.current
+        );
+        subscriptionIdRef.current = null;
+      }
+    };
+  }, [id, program]);
   useEffect(() => {
     if (!game) return;
     setOpponentKey(
@@ -161,11 +168,11 @@ export default function Page({ params }: { params: Promise<{ id: string }> }) {
       }
     }
   }, [game]);
-  const [gameStartTimestamp, setGameStartTimestamp] = useState(0);
-  const [lastMoveTimestamp, setLastMoveTimestamp] = useState(0);
+  //const [gameStartTimestamp, setGameStartTimestamp] = useState(0);
+  //const [lastMoveTimestamp, setLastMoveTimestamp] = useState(0);
   useEffect(() => {
     if (!game) return;
-    program.provider.connection
+    /*program.provider.connection
       .getSignaturesForAddress(new PublicKey(id))
       .then((signatures) => {
         if (signatures.length > 2) {
@@ -173,24 +180,27 @@ export default function Page({ params }: { params: Promise<{ id: string }> }) {
           setGameStartTimestamp(creationSignature.blockTime!);
           const mostRecentTx = signatures[0];
           setLastMoveTimestamp(mostRecentTx.blockTime!);
-          console.log(mostRecentTx.blockTime!);
         }
-      });
+        });*/
     const calculateSeconds = () => {
-      if (gameStartTimestamp > 0) {
-        if (lastMoveTimestamp > 0 && game!.status.active) {
-          setElapsedSeconds(Math.floor(Date.now() / 1000) - gameStartTimestamp);
-        } else if (lastMoveTimestamp === 0 && game!.status.active) {
+      if (game.gameStartTimestamp.gtn(0)) {
+        if (game.lastMoveTimestamp.gtn(0) && game!.status.active) {
+          setElapsedSeconds(
+            Math.floor(Date.now() / 1000) - game.gameStartTimestamp.toNumber()
+          );
+        } else if (game.lastMoveTimestamp.eqn(0) && game!.status.active) {
           setElapsedSeconds(0);
-        } else if (lastMoveTimestamp > 0 && !game!.status.active) {
-          setElapsedSeconds(lastMoveTimestamp - gameStartTimestamp);
+        } else if (game.lastMoveTimestamp.gtn(0) && !game!.status.active) {
+          setElapsedSeconds(
+            game.lastMoveTimestamp.sub(game.gameStartTimestamp).toNumber()
+          );
         }
       }
     };
     calculateSeconds();
     const intervalId = setInterval(calculateSeconds, 1000);
     return () => clearInterval(intervalId);
-  }, [game, lastMoveTimestamp]);
+  }, [game]);
   const claimWager = async () => {
     const gameId = new PublicKey(id);
     const [vaultPda, _vaultBump] = PublicKey.findProgramAddressSync(
@@ -432,7 +442,7 @@ export default function Page({ params }: { params: Promise<{ id: string }> }) {
                 <WagerButton
                   game={game!}
                   publicKey={publicKey}
-                  lastMoveTimestamp={lastMoveTimestamp}
+                  lastMoveTimestamp={game?.lastMoveTimestamp.toNumber() || 0}
                   claimWager={claimWager}
                 />
               </div>
