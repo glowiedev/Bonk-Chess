@@ -15,6 +15,16 @@
   --jupiter-terminal-module: 16, 23, 31;
 }
 
+@layer utilities {
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+}
+
 .wallet-adapter-button-trigger,
 .wallet-adapter-dropdown-list-item,
 .wallet-adapter-modal .wallet-adapter-button {
