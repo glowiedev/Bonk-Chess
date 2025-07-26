@@ -307,7 +307,11 @@ function GameLobby({
       );
       setWagerGames(
         games
-          .filter((predicate) => predicate.account.wagerAmount.gt(new BN(0)))
+          .filter(
+            (predicate) =>
+              predicate.account.wagerAmount.gt(new BN(0)) &&
+              !predicate.account.opponent
+          )
           .map((cb) => ({
             fen: cb.account.fen,
             id: cb.publicKey,
@@ -316,7 +320,11 @@ function GameLobby({
       );
       setGames(
         games
-          .filter((predicate) => predicate.account.wagerAmount.eq(new BN(0)))
+          .filter(
+            (predicate) =>
+              predicate.account.wagerAmount.eq(new BN(0)) &&
+              !predicate.account.opponent
+          )
           .map((cb) => ({
             fen: cb.account.fen,
             id: cb.publicKey,
@@ -419,13 +427,13 @@ function GameLobby({
         Join Game
       </h1>
       {games.length > 0 || wagerGames.length > 0 ? (
-        <div className="flex flex-col items-center w-full max-h-[65vh] overflow-scroll">
+        <div className="flex flex-col items-center w-full max-h-[65vh] no-scrollbar overflow-scroll">
           {invitedGames.length > 0 && (
             <>
-              <h2 className="text-white font-bold text-3xl self-start w-[90%] mx-auto">
+              <h2 className="text-white font-bold text-3xl self-start w-[90%] mx-auto mt-2">
                 Your Invites
               </h2>
-              <div className="mx-4 w-[90%] grid grid-cols-4 gap-2">
+              <div className="mx-4 w-[90%] grid grid-cols-4 gap-2 no-scrollbar">
                 {invitedGames.map((game, idx) => {
                   const options: ChessboardOptions = {
                     position: game.fen,
@@ -446,10 +454,10 @@ function GameLobby({
           )}
           {games.length > 0 && (
             <>
-              <h2 className="text-white font-bold text-3xl self-start w-[90%] mx-auto">
+              <h2 className="text-white font-bold text-3xl self-start w-[90%] mx-auto mt-2">
                 Free
               </h2>
-              <div className="mx-4 w-[90%] grid grid-cols-4 gap-2">
+              <div className="mx-4 w-[90%] grid grid-cols-4 gap-2 no-scrollbar">
                 {games.map((game, idx) => {
                   const options: ChessboardOptions = {
                     position: game.fen,
@@ -470,10 +478,10 @@ function GameLobby({
           )}
           {wagerGames.length > 0 && (
             <>
-              <h2 className="text-white font-bold text-3xl self-start w-[90%] mx-auto mt-4">
+              <h2 className="text-white font-bold text-3xl self-start w-[90%] mx-auto mt-2">
                 Wager
               </h2>
-              <div className="mx-4 w-[90%] grid grid-cols-4 gap-2 grow">
+              <div className="mx-4 w-[90%] grid grid-cols-4 gap-2 grow no-scrollbar">
                 {wagerGames.map((game, idx) => {
                   const options: ChessboardOptions = {
                     position: game.fen,
