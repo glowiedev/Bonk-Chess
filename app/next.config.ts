@@ -12,6 +12,14 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+  rewrites: async () => {
+    return [
+      {
+        source: "/api/rpc",
+        destination: "https://rpc.letsbonkchess.fun",
+      },
+    ];
+  },
 };
 
 export default nextConfig;
