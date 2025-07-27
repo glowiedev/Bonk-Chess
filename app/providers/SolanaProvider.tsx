@@ -16,9 +16,13 @@ interface SolanaProviderProps {
 
 export const SolanaProvider: FC<SolanaProviderProps> = ({ children }) => {
   const endpoint = "https://letsbonkchess.fun/api/rpc";
+  const wssEndpoint = "wss://rpc.letsbonkchess.fun";
   const wallets = useMemo(() => [], []);
   return (
-    <ConnectionProvider endpoint={endpoint}>
+    <ConnectionProvider
+      endpoint={endpoint}
+      config={{ commitment: "processed", wsEndpoint: wssEndpoint }}
+    >
       <WalletProvider wallets={wallets} autoConnect>
         <WalletModalProvider>
           <ProgramProvider idl={idl}>{children}</ProgramProvider>
