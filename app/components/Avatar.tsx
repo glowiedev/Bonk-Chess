@@ -32,6 +32,7 @@ export default function Avatar({
       alt={`${address} Avatar`}
       width={400}
       height={400}
+      unoptimized
     />
   );
 }
