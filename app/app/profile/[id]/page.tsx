@@ -225,6 +225,9 @@ const HistoryTab = ({
   };
   let combine = win.concat(loss);
   combine = combine.concat(draw);
+  combine = combine.filter(
+    (predicate) => !predicate.account.playerBlack.equals(PublicKey.default)
+  );
   combine = combine.sort(
     (a, b) =>
       b.account.gameStartTimestamp.toNumber() -
