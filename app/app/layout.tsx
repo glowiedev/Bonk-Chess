@@ -10,6 +10,7 @@ import Dexscreener from "@/icons/Dexscreener";
 import LaunchLab from "@/icons/Launchlab";
 import Community from "@/icons/Community";
 import Twitter from "@/icons/Twitter";
+import ProfileButton from "@/components/ProfileButton";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -52,6 +53,7 @@ export default function RootLayout({
                 <span className="py-0 md:py-[3px]">Leaderboard</span>
               </Button>
               <WalletButton />
+              <ProfileButton />
             </div>
           </header>
           <div className="h-[1px] w-full bg-[#BFBFBF] dark:opacity-20" />
