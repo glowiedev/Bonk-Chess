@@ -188,3 +188,69 @@ pub struct Claim<'info> {
     pub token_program: Program<'info, Token>,
     pub system_program: Program<'info, System>,
 }
+
+pub fn cancel(ctx: Context<Cancel>) -> Result<()> {
+    let claimant = ctx.accounts.claimant.key();
+    let game = &mut ctx.accounts.game;
+    require!(game.wager_amount != 0, GameError::NotAWageredGame);
+    require_keys_eq!(
+        claimant.key(),
+        game.player_white.key(),
+        GameError::NotYourGame
+    );
+    require!(
+        game.status == GameStatus::WaitingForOpponent,
+        GameError::GameNotWaiting
+    );
+    msg!("Game Cancelled. Returning wager.");
+    let decimals = u64::pow(10, ctx.accounts.wager_mint.decimals as u32);
+    let wager_with_decimals = game.wager_amount * decimals;
+    let wager_amount = calculate_distribution_amounts(wager_with_decimals, decimals);
+    let wager_amount = wager_with_decimals - (wager_amount.0 + wager_amount.1);
+    let seed = game.seed.clone();
+    let game_seeds = &[b"game".as_ref(), seed.as_ref(), &[game.bump]];
+    let signer_seeds = &[&game_seeds[..]];
+    token::transfer(
+        CpiContext::new_with_signer(
+            ctx.accounts.token_program.to_account_info(),
+            Transfer {
+                from: ctx.accounts.token_vault.to_account_info(),
+                to: ctx.accounts.claimant_token_account.to_account_info(),
+                authority: game.to_account_info(),
+            },
+            signer_seeds,
+        ),
+        wager_amount,
+    )?;
+    token::close_account(CpiContext::new_with_signer(
+        ctx.accounts.token_program.to_account_info(),
+        CloseAccount {
+            account: ctx.accounts.token_vault.to_account_info(),
+            destination: ctx.accounts.claimant.to_account_info(),
+            authority: game.to_account_info(),
+        },
+        signer_seeds,
+    ))?;
+    msg!("Closed vault.");
+    game.status = GameStatus::Draw;
+    game.player_white_delegate = Pubkey::default();
+    Ok(())
+}
+
+#[derive(Accounts)]
+pub struct Cancel<'info> {
+    #[account(mut, seeds = [b"game", game.seed.as_ref()], bump = game.bump)]
+    pub game: Account<'info, Game>,
+    #[account(mut)]
+    pub claimant: Signer<'info>,
+    #[account(
+        address = TOKEN_MINT
+    )]
+    pub wager_mint: Account<'info, Mint>,
+    #[account(mut, seeds = [b"vault", game.key().as_ref()], bump = game.vault_bump, token::mint = wager_mint, token::authority = game)]
+    pub token_vault: Account<'info, TokenAccount>,
+    #[account(mut, constraint = claimant_token_account.owner == claimant.key(), constraint = claimant_token_account.mint == wager_mint.key())]
+    pub claimant_token_account: Account<'info, TokenAccount>,
+    pub token_program: Program<'info, Token>,
+    pub system_program: Program<'info, System>,
+}

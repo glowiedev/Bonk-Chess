@@ -58,6 +58,10 @@ pub mod bonk_chess {
         instructions::claim::claim(ctx)
     }
 
+    pub fn cancel(ctx: Context<Cancel>) -> Result<()> {
+        instructions::claim::cancel(ctx)
+    }
+
     pub fn update_delegate(ctx: Context<UpdateDelegate>, delegate: Pubkey) -> Result<()> {
         instructions::delegate::update_delegate(ctx, delegate)
     }
