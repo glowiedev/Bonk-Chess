@@ -4,11 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { useProgram } from "@/hooks/useProgram";
 import { IdlAccounts } from "@coral-xyz/anchor";
 import { BonkChess } from "@/lib/idl/bonk_chess";
-import {
-  PublicKey,
-  SystemProgram,
-  VersionedTransaction,
-} from "@solana/web3.js";
+import { PublicKey, SystemProgram } from "@solana/web3.js";
 import Nameplate from "@/components/Nameplate";
 import BaseChessboard from "@/components/BaseChessboard";
 import { Button } from "@/components/Button";
@@ -23,18 +19,19 @@ import {
 import { Chess, Square } from "chess.js";
 import { getDelegate } from "@/hooks/useGameDelegate";
 import Clock from "@/components/Clock";
-import { BN } from "bn.js";
 
 const WagerButton = ({
   game,
   publicKey,
   lastMoveTimestamp,
   claimWager,
+  cancelWager,
 }: {
   game: IdlAccounts<BonkChess>["game"];
   publicKey: PublicKey | null;
   lastMoveTimestamp: number;
   claimWager: () => Promise<void>;
+  cancelWager: () => Promise<void>;
 }) => {
   if (!game || game.wagerAmount.isZero()) {
     return null;
@@ -58,10 +55,11 @@ const WagerButton = ({
     return null;
   }
   const buttonText = isWaiting ? "Cancel Wager" : "Claim Wager";
+  const wagerFunc = isWaiting ? cancelWager : claimWager;
   return (
     <Button
       className="flex flex-col items-center w-2/3"
-      onClick={claimWager}
+      onClick={wagerFunc}
       disabled={!isEnabled}
       primary
     >
@@ -239,6 +237,31 @@ export default function Page({ params }: { params: Promise<{ id: string }> }) {
       .catch(() => {
         router.refresh();
       });
+  };
+  const cancelWager = async () => {
+    const gameId = new PublicKey(id);
+    const [vaultPda, _vaultBump] = PublicKey.findProgramAddressSync(
+      [Buffer.from("vault"), gameId.toBuffer()],
+      program.programId
+    );
+    const tx = await program.methods
+      .cancel()
+      .accountsStrict({
+        game: gameId,
+        claimant: publicKey!,
+        wagerMint: TOKEN_MINT,
+        tokenVault: vaultPda,
+        claimantTokenAccount: getAssociatedTokenAddressSync(
+          TOKEN_MINT,
+          publicKey!
+        ),
+        tokenProgram: TOKEN_PROGRAM_ID,
+        systemProgram: SystemProgram.programId,
+      })
+      .transaction();
+    await wallet?.adapter
+      .sendTransaction(tx, program.provider.connection)
+      .catch(() => router.push("/"));
   };
   const capitulate = async () => {
     const gameId = new PublicKey(id);
@@ -444,6 +467,7 @@ export default function Page({ params }: { params: Promise<{ id: string }> }) {
                   publicKey={publicKey}
                   lastMoveTimestamp={game?.lastMoveTimestamp.toNumber() || 0}
                   claimWager={claimWager}
+                  cancelWager={cancelWager}
                 />
               </div>
             </div>
