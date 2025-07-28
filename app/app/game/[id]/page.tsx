@@ -98,14 +98,9 @@ export default function Page({ params }: { params: Promise<{ id: string }> }) {
     );
   }
   useEffect(() => {
-    program.account.game
-      .fetch(id)
-      .then((acc) => {
-        setGame(acc);
-      })
-      .catch((e) => {
-        router.push("/");
-      });
+    program.account.game.fetch(id).then((acc) => {
+      setGame(acc);
+    });
   }, [id, program, router]);
   useEffect(() => {
     isMountedRef.current = true;
