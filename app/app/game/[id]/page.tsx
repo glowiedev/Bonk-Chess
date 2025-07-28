@@ -103,9 +103,7 @@ export default function Page({ params }: { params: Promise<{ id: string }> }) {
       .then((acc) => {
         setGame(acc);
       })
-      .catch((e) => {
-        router.push("/");
-      });
+      .catch(() => router.refresh());
   }, [id, program, router]);
   useEffect(() => {
     isMountedRef.current = true;
