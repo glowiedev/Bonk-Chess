@@ -118,7 +118,7 @@ function CreateGame({ address }: { address: string | PublicKey }) {
               SystemProgram.transfer({
                 fromPubkey: address,
                 toPubkey: delegate.publicKey,
-                lamports: LAMPORTS_PER_SOL / 500,
+                lamports: LAMPORTS_PER_SOL / 800,
               }),
             ])
             .transaction(),
@@ -409,7 +409,7 @@ function GameLobby({
               SystemProgram.transfer({
                 fromPubkey: address,
                 toPubkey: delegate.publicKey,
-                lamports: LAMPORTS_PER_SOL / 500,
+                lamports: LAMPORTS_PER_SOL / 800,
               }),
             ])
             .transaction(),
