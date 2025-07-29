@@ -19,7 +19,7 @@ const decryptWithAES = (ciphertext: string) => {
 export function saveDelegate(
   game: PublicKey,
   player: PublicKey,
-  delegate: Keypair
+  delegate: Keypair | Signer
 ) {
   localStorage.setItem(
     `${game.toBase58()}-${player.toBase58()}`,
