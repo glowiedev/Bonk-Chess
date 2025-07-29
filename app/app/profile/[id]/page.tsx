@@ -307,8 +307,9 @@ export default function Page({ params }: { params: Promise<{ id: string }> }) {
         setGames(
           games.filter(
             (predicate) =>
-              predicate.account.playerBlack.equals(profilePublicKey) ||
-              predicate.account.playerWhite.equals(profilePublicKey)
+              (predicate.account.playerBlack.equals(profilePublicKey) ||
+                predicate.account.playerWhite.equals(profilePublicKey)) &&
+              !predicate.account.playerBlack.equals(PublicKey.default)
           )
         )
       );
