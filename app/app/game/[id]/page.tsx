@@ -4,7 +4,17 @@ import React, { useEffect, useRef, useState } from "react";
 import { useProgram } from "@/hooks/useProgram";
 import { IdlAccounts } from "@coral-xyz/anchor";
 import { BonkChess } from "@/lib/idl/bonk_chess";
-import { PublicKey, SystemProgram } from "@solana/web3.js";
+import {
+  Keypair,
+  LAMPORTS_PER_SOL,
+  MessageV0,
+  PublicKey,
+  SystemProgram,
+  Transaction,
+  TransactionInstruction,
+  TransactionMessage,
+  VersionedTransaction,
+} from "@solana/web3.js";
 import Nameplate from "@/components/Nameplate";
 import BaseChessboard from "@/components/BaseChessboard";
 import { Button } from "@/components/Button";
@@ -17,7 +27,7 @@ import {
   TOKEN_PROGRAM_ID,
 } from "@solana/spl-token";
 import { Chess, Square } from "chess.js";
-import { getDelegate } from "@/hooks/useGameDelegate";
+import { getDelegate, saveDelegate } from "@/hooks/useGameDelegate";
 import Clock from "@/components/Clock";
 
 const WagerButton = ({
@@ -164,20 +174,8 @@ export default function Page({ params }: { params: Promise<{ id: string }> }) {
       }
     }
   }, [game]);
-  //const [gameStartTimestamp, setGameStartTimestamp] = useState(0);
-  //const [lastMoveTimestamp, setLastMoveTimestamp] = useState(0);
   useEffect(() => {
     if (!game) return;
-    /*program.provider.connection
-      .getSignaturesForAddress(new PublicKey(id))
-      .then((signatures) => {
-        if (signatures.length > 2) {
-          let creationSignature = signatures[signatures.length - 2];
-          setGameStartTimestamp(creationSignature.blockTime!);
-          const mostRecentTx = signatures[0];
-          setLastMoveTimestamp(mostRecentTx.blockTime!);
-        }
-        });*/
     const calculateSeconds = () => {
       if (game.gameStartTimestamp.gtn(0)) {
         if (game.lastMoveTimestamp.gtn(0) && game!.status.active) {
@@ -373,33 +371,85 @@ export default function Page({ params }: { params: Promise<{ id: string }> }) {
           [Buffer.from("rating"), game!.playerBlack.toBuffer()],
           program.programId
         );
-      let delegate =
-        yourSide(publicKey) === "white"
-          ? game!.playerWhiteDelegate
-          : game!.playerBlackDelegate;
-      program.methods
-        .movePiece(chess.fen())
-        .accountsStrict({
-          game: new PublicKey(id),
-          ratingWhite: ratingWhiteAccountPda,
-          ratingBlack: ratingBlackAccountPda,
-          delegate: delegate,
-        })
-        .transaction()
-        .then((tx) => {
-          if (delegate.equals(publicKey!)) {
-            wallet?.adapter
-              .sendTransaction(tx, program.provider.connection)
-              .catch(() => router.refresh());
+      async function promise() {
+        const gamePda = new PublicKey(id);
+        let foundDelegate = getDelegate(gamePda, publicKey!);
+
+        const { blockhash } =
+          await program.provider.connection.getLatestBlockhash();
+
+        let ixs: TransactionInstruction[] = [];
+        let messageV0: MessageV0 | undefined;
+
+        if (foundDelegate) {
+          const moveIx = await program.methods
+            .movePiece(chess.fen())
+            .accountsStrict({
+              game: gamePda,
+              ratingWhite: ratingWhiteAccountPda,
+              ratingBlack: ratingBlackAccountPda,
+              delegate: foundDelegate.publicKey,
+            })
+            .instruction();
+          ixs.push(moveIx);
+          messageV0 = new TransactionMessage({
+            payerKey: foundDelegate.publicKey,
+            recentBlockhash: blockhash,
+            instructions: ixs,
+          }).compileToV0Message();
+        } else {
+          const newDelegate = Keypair.generate();
+          const updateDelegateIx = await program.methods
+            .updateDelegate(newDelegate.publicKey)
+            .accountsStrict({
+              game: gamePda,
+              player: publicKey!,
+            })
+            .instruction();
+          ixs.push(updateDelegateIx);
+          const fundDelegate = SystemProgram.transfer({
+            fromPubkey: publicKey!,
+            toPubkey: newDelegate.publicKey,
+            lamports: LAMPORTS_PER_SOL / 800,
+          });
+          ixs.push(fundDelegate);
+          const moveIx = await program.methods
+            .movePiece(chess.fen())
+            .accountsStrict({
+              game: gamePda,
+              ratingWhite: ratingWhiteAccountPda,
+              ratingBlack: ratingBlackAccountPda,
+              delegate: newDelegate.publicKey,
+            })
+            .instruction();
+          ixs.push(moveIx);
+          messageV0 = new TransactionMessage({
+            payerKey: publicKey!,
+            recentBlockhash: blockhash,
+            instructions: ixs,
+          }).compileToV0Message();
+          foundDelegate = newDelegate;
+        }
+        const vtx = new VersionedTransaction(messageV0);
+        try {
+          vtx.sign([foundDelegate]);
+          if (ixs.length === 1) {
+            await program.provider.connection.sendRawTransaction(
+              Buffer.from(vtx.serialize()),
+              { maxRetries: 3 }
+            );
+            saveDelegate(gamePda, publicKey!, foundDelegate);
           } else {
-            let foundDelegate = getDelegate(new PublicKey(id), publicKey!);
-            if (foundDelegate?.publicKey.equals(delegate)) {
+            await wallet?.adapter.sendTransaction(
+              vtx,
               program.provider.connection
-                .sendTransaction(tx, [foundDelegate!])
-                .catch(() => router.refresh());
-            }
+            );
           }
-        });
+        } catch (ignored) {
+          router.refresh();
+        }
+      }
+      promise();
       setMoveFrom("");
       setOptionSquares({});
     },
