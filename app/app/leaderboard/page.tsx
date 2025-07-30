@@ -46,7 +46,7 @@ const ProfileRow = ({
             handle={handle.length > 0 ? handle : undefined}
             className="invisible h-0 w-0 sm:visible sm:h-12 sm:w-12 rounded-md select-none pointer-events-none"
           />
-          <span className="font-bold text-sm sm:text-lg text-white">
+          <span className="font-bold text-sm sm:text-lg text-white overflow-hidden text-ellipsis w-[96px] sm:w-full">
             <NameRender address={profile.player.toBase58()} handle={handle} />
           </span>
           {isCurrentUser && (

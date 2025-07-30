@@ -23,7 +23,7 @@ export default function ProfileButton() {
   }, [publicKey]);
   return profile ? (
     <Button href={"/profile/" + profile.player.toBase58()} primary>
-      <span className="py-0 md:py-[3px]">My Profile</span>
+      <span className="py-0 md:py-[3px]">Profile</span>
     </Button>
   ) : (
     <></>
