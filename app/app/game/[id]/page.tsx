@@ -5,13 +5,16 @@ import { useProgram } from "@/hooks/useProgram";
 import { IdlAccounts } from "@coral-xyz/anchor";
 import { BonkChess } from "@/lib/idl/bonk_chess";
 import {
+  ComputeBudgetProgram,
   Keypair,
   LAMPORTS_PER_SOL,
   MessageV0,
   PublicKey,
   SystemProgram,
+  Transaction,
   TransactionInstruction,
   TransactionMessage,
+  VersionedMessage,
   VersionedTransaction,
 } from "@solana/web3.js";
 import Nameplate from "@/components/Nameplate";
@@ -433,18 +436,31 @@ export default function Page({ params }: { params: Promise<{ id: string }> }) {
         try {
           vtx.sign([foundDelegate]);
           if (ixs.length === 1) {
-            await program.provider.connection.sendRawTransaction(
-              Buffer.from(vtx.serialize()),
-              { maxRetries: 3 }
-            );
-            saveDelegate(gamePda, publicKey!, foundDelegate);
+            let ix = ixs[0];
+            const computePriceIx = ComputeBudgetProgram.setComputeUnitPrice({
+              microLamports: 10000,
+            });
+            const computeLimitIx = ComputeBudgetProgram.setComputeUnitLimit({
+              units: chess.isCheckmate() ? 100_000 : 50_000,
+            });
+            let ttx = new Transaction();
+            ttx.add(computePriceIx);
+            ttx.add(computeLimitIx);
+            ttx.add(ix);
+            ttx.feePayer = foundDelegate.publicKey;
+            ttx.recentBlockhash = blockhash;
+            await program.provider.connection.sendTransaction(ttx, [
+              foundDelegate,
+            ]);
           } else {
             await wallet?.adapter.sendTransaction(
               vtx,
               program.provider.connection
             );
+            saveDelegate(gamePda, publicKey!, foundDelegate);
           }
-        } catch (ignored) {
+        } catch (e) {
+          console.error(e);
           router.refresh();
         }
       }
