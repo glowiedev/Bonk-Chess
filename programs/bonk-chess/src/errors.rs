@@ -6,6 +6,8 @@ pub enum GameError {
     InvalidMove,
     #[msg("The game is not active.")]
     GameNotActive,
+    #[msg("This game is currently active.")]
+    GameIsActive,
     #[msg("This game is not waiting for an opponent.")]
     GameNotWaiting,
     #[msg("It is not your turn to move.")]
