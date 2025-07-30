@@ -10,7 +10,6 @@ import {
   MessageV0,
   PublicKey,
   SystemProgram,
-  Transaction,
   TransactionInstruction,
   TransactionMessage,
   VersionedTransaction,
