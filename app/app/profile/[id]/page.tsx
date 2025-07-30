@@ -99,19 +99,19 @@ const StatsTab = ({
           <StatCard
             icon={<BanknotesIcon className="h-6 w-6" />}
             label="Wager Volume"
-            value={`$${formatNumber(wagerVolume)}`}
+            value={`${formatNumber(wagerVolume)}`}
             colorClass="text-blue-400"
           />
           <StatCard
             icon={<ArrowUpCircleIcon className="h-6 w-6" />}
             label="Wager Won"
-            value={`$${formatNumber(wagerWonVolume)}`}
+            value={`${formatNumber(wagerWonVolume)}`}
             colorClass="text-green-400"
           />
           <StatCard
             icon={<ArrowDownCircleIcon className="h-6 w-6" />}
             label="Wager Lost"
-            value={`$${formatNumber(wagerLossVolume)}`}
+            value={`${formatNumber(wagerLossVolume)}`}
             colorClass="text-red-400"
           />
         </>
