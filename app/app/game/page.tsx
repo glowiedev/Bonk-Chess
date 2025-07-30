@@ -426,7 +426,7 @@ function GameLobby({
       <h1 className="text-white font-extrabold text-4xl my-4 lg:my-8">
         Join Game
       </h1>
-      {games.length > 0 || wagerGames.length > 0 ? (
+      {games.length > 0 || wagerGames.length > 0 || invitedGames.length > 0 ? (
         <div className="flex flex-col items-center w-full max-h-[65vh] no-scrollbar grow overflow-scroll">
           {invitedGames.length > 0 && (
             <>
