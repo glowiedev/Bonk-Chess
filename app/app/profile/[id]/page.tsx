@@ -377,8 +377,8 @@ export default function Page({ params }: { params: Promise<{ id: string }> }) {
             handle={handle}
             className="w-32 h-32 sm:w-48 sm:h-48 rounded-lg mb-4 sm:mb-0 sm:mr-6 select-none pointer-events-none"
           />
-          <div className="sm:h-48 flex flex-col text-center sm:text-left">
-            <h1 className="text-4xl lg:text-5xl font-bold text-white">
+          <div className="sm:h-48 flex flex-col text-center sm:text-left w-full">
+            <h1 className="text-4xl lg:text-5xl font-bold text-white overflow-x-clip text-ellipsis w-full md:w-[480px]">
               <NameRender
                 address={profilePublicKey.toBase58()}
                 handle={handle}
