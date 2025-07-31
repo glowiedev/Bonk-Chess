@@ -80,6 +80,37 @@ const WagerButton = ({
   );
 };
 
+const EndButton = ({
+  game,
+  capitulate,
+  timeout,
+}: {
+  game: IdlAccounts<BonkChess>["game"];
+  capitulate: () => Promise<void>;
+  timeout: () => Promise<void>;
+}) => {
+  if (!game) {
+    return null;
+  }
+  const currentTime = Math.floor(Date.now() / 1000);
+  const hasTimedOut =
+    (game.lastMoveTimestamp.toNumber() == 0 &&
+      currentTime - game.gameStartTimestamp.toNumber() > 900) ||
+    (game.lastMoveTimestamp.toNumber() > 0 &&
+      currentTime - game.lastMoveTimestamp.toNumber() > 900);
+  const buttonText = hasTimedOut ? "Force Timeout" : "Capitulate";
+  const endFunc = hasTimedOut ? timeout : capitulate;
+  return (
+    <Button
+      className="flex flex-col items-center w-2/3"
+      onClick={endFunc}
+      disabled={!game?.status.active}
+    >
+      <span className="w-full py-1 items-center text-lg">{buttonText}</span>
+    </Button>
+  );
+};
+
 export default function Page({ params }: { params: Promise<{ id: string }> }) {
   let { id } = React.use(params);
   const program = useProgram();
@@ -275,6 +306,33 @@ export default function Page({ params }: { params: Promise<{ id: string }> }) {
       );
     const tx = await program.methods
       .capitulate()
+      .accountsStrict({
+        game: gameId,
+        ratingWhite: ratingWhiteAccountPda,
+        ratingBlack: ratingBlackAccountPda,
+        player: publicKey!,
+      })
+      .transaction();
+    await wallet?.adapter
+      .sendTransaction(tx, program.provider.connection)
+      .catch(() => {
+        router.refresh();
+      });
+  };
+  const timeout = async () => {
+    const gameId = new PublicKey(id);
+    const [ratingWhiteAccountPda, _ratingWhiteBump] =
+      PublicKey.findProgramAddressSync(
+        [Buffer.from("rating"), game!.playerWhite.toBuffer()],
+        program.programId
+      );
+    const [ratingBlackAccountPda, _ratingBlackBump] =
+      PublicKey.findProgramAddressSync(
+        [Buffer.from("rating"), game!.playerBlack.toBuffer()],
+        program.programId
+      );
+    const tx = await program.methods
+      .timeout()
       .accountsStrict({
         game: gameId,
         ratingWhite: ratingWhiteAccountPda,
@@ -516,15 +574,11 @@ export default function Page({ params }: { params: Promise<{ id: string }> }) {
             <div className="bg-secondary sm:rounded-lg h-full w-full flex flex-col">
               <div className="grow" />
               <div className="h-16 my-4 gap-x-4 mx-4 flex justify-center">
-                <Button
-                  className="flex flex-col items-center w-2/3"
-                  onClick={capitulate}
-                  disabled={!game?.status.active}
-                >
-                  <span className="w-full py-1 items-center text-lg">
-                    Capitulate
-                  </span>
-                </Button>
+                <EndButton
+                  game={game!}
+                  capitulate={capitulate}
+                  timeout={timeout}
+                />
                 <WagerButton
                   game={game!}
                   publicKey={publicKey}

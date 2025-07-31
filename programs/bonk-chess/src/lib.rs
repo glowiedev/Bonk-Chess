@@ -62,6 +62,10 @@ pub mod bonk_chess {
         instructions::claim::cancel(ctx)
     }
 
+    pub fn timeout(ctx: Context<Timeout>) -> Result<()> {
+        instructions::claim::timeout(ctx)
+    }
+
     pub fn update_delegate(ctx: Context<UpdateDelegate>, delegate: Pubkey) -> Result<()> {
         instructions::delegate::update_delegate(ctx, delegate)
     }

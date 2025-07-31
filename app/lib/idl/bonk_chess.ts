@@ -1066,6 +1066,97 @@ export type BonkChess = {
       ]
     },
     {
+      "name": "timeout",
+      "discriminator": [
+        9,
+        54,
+        46,
+        169,
+        156,
+        189,
+        80,
+        247
+      ],
+      "accounts": [
+        {
+          "name": "game",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  97,
+                  109,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "game.seed",
+                "account": "game"
+              }
+            ]
+          }
+        },
+        {
+          "name": "ratingWhite",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  114,
+                  97,
+                  116,
+                  105,
+                  110,
+                  103
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "game.player_white",
+                "account": "game"
+              }
+            ]
+          }
+        },
+        {
+          "name": "ratingBlack",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  114,
+                  97,
+                  116,
+                  105,
+                  110,
+                  103
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "game.player_black",
+                "account": "game"
+              }
+            ]
+          }
+        },
+        {
+          "name": "player",
+          "writable": true,
+          "signer": true
+        }
+      ],
+      "args": []
+    },
+    {
       "name": "updateDelegate",
       "discriminator": [
         190,
@@ -1235,66 +1326,71 @@ export type BonkChess = {
     },
     {
       "code": 6002,
+      "name": "gameIsActive",
+      "msg": "This game is currently active."
+    },
+    {
+      "code": 6003,
       "name": "gameNotWaiting",
       "msg": "This game is not waiting for an opponent."
     },
     {
-      "code": 6003,
+      "code": 6004,
       "name": "notYourTurn",
       "msg": "It is not your turn to move."
     },
     {
-      "code": 6004,
+      "code": 6005,
       "name": "playerCannotJoinOwnGame",
       "msg": "A player cannot join their own game."
     },
     {
-      "code": 6005,
+      "code": 6006,
       "name": "invalidFen",
       "msg": "The FEN string stored on-chain is invalid."
     },
     {
-      "code": 6006,
+      "code": 6007,
       "name": "notYourGame",
       "msg": "You are not a part of this game."
     },
     {
-      "code": 6007,
+      "code": 6008,
       "name": "cannotClaimVictory",
       "msg": "You cannot claim victory yet."
     },
     {
-      "code": 6008,
+      "code": 6009,
       "name": "gameNotFinishedOrTimedOut",
       "msg": "Game has not ended yet."
     },
     {
-      "code": 6009,
+      "code": 6010,
       "name": "notTheWinner",
       "msg": "You are not the winner."
     },
     {
-      "code": 6010,
+      "code": 6011,
       "name": "notInvited",
       "msg": "You are not invited to this game."
     },
     {
-      "code": 6011,
+      "code": 6012,
       "name": "wagerTooSmall",
       "msg": "You must provide a larger wager."
     },
     {
-      "code": 6012,
+      "code": 6013,
       "name": "wagerTooLarge",
       "msg": "You must provide a smaller wager."
     },
     {
-      "code": 6013,
+      "code": 6014,
       "name": "notAWageredGame",
       "msg": "This game is not taking wagers."
     },
     {
-      "code": 6014,
+      "code": 6015,
       "name": "isAWageredGame",
       "msg": "You must provide a wager to join."
     }

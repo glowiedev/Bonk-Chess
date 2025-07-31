@@ -254,3 +254,64 @@ pub struct Cancel<'info> {
     pub token_program: Program<'info, Token>,
     pub system_program: Program<'info, System>,
 }
+
+pub fn timeout(ctx: Context<Timeout>) -> Result<()> {
+    let player = ctx.accounts.player.key();
+    let game = &mut ctx.accounts.game;
+    require!(game.status == GameStatus::Active, GameError::GameIsActive);
+    require!(
+        (player == game.player_white) || (player == game.player_black),
+        GameError::NotYourGame
+    );
+    let current_time = Clock::get()?.unix_timestamp;
+    require_gt!(
+        game.game_start_timestamp,
+        0,
+        GameError::GameNotFinishedOrTimedOut
+    );
+    require!(
+        (game.last_move_timestamp == 0 && (current_time - game.game_start_timestamp) > 900)
+            || (game.last_move_timestamp > 0 && (current_time - game.last_move_timestamp) > 900),
+        GameError::GameNotFinishedOrTimedOut
+    );
+    let current_board: Chess = Fen::from_ascii(game.fen.as_bytes())
+        .map_err(|_| error!(GameError::InvalidFen))
+        .map(|fen| {
+            fen.into_position(shakmaty::CastlingMode::Standard)
+                .map_err(|_| error!(GameError::InvalidFen))
+                .unwrap()
+        })
+        .unwrap();
+    let (winner, status) = match current_board.turn().is_white() {
+        true => ("Black won.", GameStatus::BlackWon),
+        false => ("White won.", GameStatus::WhiteWon),
+    };
+    game.status = status;
+    msg!("Game timed out. {}", winner);
+    let mut rating_white = ctx.accounts.rating_white.load_mut()?;
+    let mut rating_black = ctx.accounts.rating_black.load_mut()?;
+    let change = change_elo(rating_white.elo, rating_black.elo, game.status.clone());
+    if change.0 > 0 {
+        rating_white.elo = rating_white.elo.saturating_add(change.0 as u16);
+    } else {
+        rating_white.elo = rating_white.elo.saturating_sub(change.0.abs() as u16);
+    }
+    if change.1 > 0 {
+        rating_black.elo = rating_black.elo.saturating_add(change.1 as u16);
+    } else {
+        rating_black.elo = rating_black.elo.saturating_sub(change.1.abs() as u16);
+    }
+    Ok(())
+}
+
+#[derive(Accounts)]
+pub struct Timeout<'info> {
+    #[account(mut, seeds = [b"game", game.seed.as_ref()], bump = game.bump)]
+    pub game: Account<'info, Game>,
+    #[account(mut, seeds = [b"rating", game.player_white.key().as_ref()], bump)]
+    pub rating_white: AccountLoader<'info, Rating>,
+    #[account(mut, seeds = [b"rating", game.player_black.key().as_ref()], bump)]
+    pub rating_black: AccountLoader<'info, Rating>,
+    #[account(mut)]
+    pub player: Signer<'info>,
+}
