@@ -2,13 +2,13 @@ import { Button } from "@/components/Button";
 import ClickCopy from "@/components/ClickCopy";
 import BaseChessboard from "@/components/BaseChessboard";
 import Bonkbot from "@/icons/Bonkbot";
-import HandPawn from "@/icons/HandPawn";
 import Handshake from "@/icons/Handshake";
 import Image from "next/image";
 import UsageStatistic from "@/components/UsageStatistic";
 import JupiterSwap from "@/components/JupiterSwap";
 import { TOKEN_MINT } from "@/lib/utils";
 import Link from "next/link";
+import MatchmakeButton from "@/components/MatchmakeButton";
 
 export default async function Home() {
   return (
@@ -28,16 +28,11 @@ export default async function Home() {
           </h1>
           <UsageStatistic />
           <div className="flex flex-col gap-y-4 w-4/5">
-            <Button href={"/game"} primary>
-              <span className="w-full font-bold text-start text-xl flex flex-row items-center">
-                <HandPawn className="w-12 ml-8 lg:ml-16 mr-6" />
-                Play Now
-              </span>
-            </Button>
+            <MatchmakeButton />
             <Button href={"/game"}>
               <span className="w-full font-bold text-start text-xl flex flex-row items-center">
                 <Handshake className="w-12 ml-8 lg:ml-16 mr-6" />
-                Play Friend
+                Lobby
               </span>
             </Button>
             <Button href={"/game/trainer"}>
