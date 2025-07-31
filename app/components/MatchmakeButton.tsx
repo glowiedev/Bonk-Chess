@@ -11,6 +11,7 @@ import {
   PublicKey,
   SystemProgram,
 } from "@solana/web3.js";
+import { saveDelegate } from "@/hooks/useGameDelegate";
 
 export default function MatchmakeButton() {
   const program = useProgram();
@@ -86,6 +87,7 @@ export default function MatchmakeButton() {
         ])
         .transaction();
       await wallet?.adapter.sendTransaction(tx, program.provider.connection);
+      saveDelegate(first.publicKey, publicKey, delegate);
       router.push("/game/" + first.publicKey.toBase58());
       return;
     }
