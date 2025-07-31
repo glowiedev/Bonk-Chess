@@ -89,7 +89,7 @@ export default function MatchmakeButton() {
       router.push("/game/" + first.publicKey.toBase58());
       return;
     }
-    router.push("/game");
+    router.push("/game?create=true");
     return;
   }
   return (
