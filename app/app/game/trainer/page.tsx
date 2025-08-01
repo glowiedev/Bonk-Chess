@@ -53,15 +53,54 @@ export default function Page() {
   const [chessPosition, setChessPosition] = useState(chess.fen());
   const [gameStartTime, setGameStartTime] = useState(0);
   const [gameEndTime, setGameEndTime] = useState(0);
+  const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [moveFrom, setMoveFrom] = useState("");
   const [optionSquares, setOptionSquares] = useState({});
-  const [side, setSide] = useState<"white" | "black">("white");
+  const [side, setSide] = useState<"white" | "black">(
+    Math.random() >= 0.5 ? "white" : "black"
+  );
   useEffect(() => {
-    setSide(Math.random() >= 0.5 ? "white" : "black");
-  }, []);
+    if (!publicKey) return;
+    let opponent = side === "white" ? "w" : "b";
+    if (chess.turn() !== opponent && !chess.isGameOver()) {
+      engine.evaluatePosition(chessPosition, 12);
+      engine.onMessage(({ bestMove }) => {
+        if (bestMove) {
+          try {
+            chess.move({
+              from: bestMove.substring(0, 2) as Square,
+              to: bestMove.substring(2, 4) as Square,
+              promotion: bestMove.substring(4, 5) as
+                | "q"
+                | "n"
+                | "r"
+                | "b"
+                | undefined,
+            });
+          } catch (ignored) {}
+          setChessPosition(chess.fen());
+        }
+      });
+    }
+    if (chess.moveNumber() === 1) {
+      setGameStartTime(Math.floor(Date.now() / 1000));
+    } else if (chess.isGameOver()) {
+      setGameEndTime(Math.floor(Date.now() / 1000));
+    }
+  }, [publicKey, chessPosition]);
   useEffect(() => {
-    setChessPosition(chess.fen());
-  }, [chess]);
+    if (gameStartTime === 0) return;
+    const calculateSeconds = () => {
+      if (gameStartTime > 0 && gameEndTime === 0) {
+        setElapsedSeconds(Math.floor(Date.now() / 1000) - gameStartTime);
+      } else if (gameStartTime > 0 && gameEndTime > 0) {
+        setElapsedSeconds(gameEndTime - gameStartTime);
+      }
+    };
+    calculateSeconds();
+    const intervalId = setInterval(calculateSeconds, 1000);
+    return () => clearInterval(intervalId);
+  }, [gameStartTime, gameEndTime]);
   function canMovePiece(piece: PieceDataType | null): boolean {
     if (!piece) return false;
     let isWhitePiece = piece.pieceType[0].at(0) === "w";
@@ -136,7 +175,7 @@ export default function Page() {
       }
       setMoveFrom("");
       setOptionSquares({});
-      // Trigger stockfish reaction
+      setChessPosition(chess.fen());
     },
   };
   return (
@@ -150,7 +189,7 @@ export default function Page() {
             <div className="flex flex-col gap-y-0.5">
               <span className="text-white font-bold">BonkBot</span>
               <span className="text-gray-300 font-bold">
-                {side === "white" ? "White" : "Black"}
+                {side === "white" ? "Black" : "White"}
               </span>
             </div>
           </div>
@@ -178,7 +217,7 @@ export default function Page() {
             side={side === "white" ? "w" : "b"}
           />
           <div className="bg-secondary border-2 border-solid border-primary rounded-lg px-4 py-2 h-12 mr-2">
-            <Clock elapsedSeconds={0} />
+            <Clock elapsedSeconds={elapsedSeconds} />
           </div>
         </div>
       </div>
