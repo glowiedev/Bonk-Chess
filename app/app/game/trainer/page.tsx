@@ -31,14 +31,6 @@ class Engine {
     }
   }
 
-  stop() {
-    this.sendMessage("stop");
-  }
-
-  quit() {
-    this.sendMessage("quit");
-  }
-
   private sendMessage(message: string) {
     if (this.stockfish) {
       this.stockfish.postMessage(message);
