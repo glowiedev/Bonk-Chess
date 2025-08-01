@@ -3,6 +3,7 @@
 import BaseChessboard from "@/components/BaseChessboard";
 import Clock from "@/components/Clock";
 import Nameplate from "@/components/Nameplate";
+import VerticalSlider from "@/components/VerticalSlider";
 import { useProgram } from "@/hooks/useProgram";
 import Bonkbot from "@/icons/Bonkbot";
 import { useWallet } from "@solana/wallet-adapter-react";
@@ -55,6 +56,7 @@ export default function Page() {
   const chess = chessInternalRef.current;
   const [chessPosition, setChessPosition] = useState(chess.fen());
   const [difficulty, setDifficulty] = useState(6);
+  const [aiSliderValue, setAiSliderValue] = useState(1200);
   const [gameStartTime, setGameStartTime] = useState(0);
   const [gameEndTime, setGameEndTime] = useState(0);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
@@ -73,9 +75,11 @@ export default function Page() {
       if (rating) {
         if (rating.elo <= 100) {
           setDifficulty(1);
+          setAiSliderValue(rating.elo);
           return;
         } else if (rating.elo >= 3200) {
           setDifficulty(12);
+          setAiSliderValue(rating.elo);
           return;
         }
         let scaled_value = 0.0;
@@ -85,14 +89,32 @@ export default function Page() {
           scaled_value = 6 + (rating.elo - 1200) * (6 / 2000);
         }
         setDifficulty(Math.round(scaled_value));
+        setAiSliderValue(rating.elo);
       }
     });
   }, [publicKey]);
+  useEffect(() => {
+    if (aiSliderValue <= 100) {
+      setDifficulty(1);
+      return;
+    } else if (aiSliderValue >= 3200) {
+      setDifficulty(12);
+      return;
+    }
+    let scaled_value = 0.0;
+    if (aiSliderValue <= 1200) {
+      scaled_value = 1 + (aiSliderValue - 100) * (5 / 1100);
+    } else {
+      scaled_value = 6 + (aiSliderValue - 1200) * (6 / 2000);
+    }
+    setDifficulty(Math.round(scaled_value));
+  }, [aiSliderValue]);
   useEffect(() => {
     if (!publicKey) return;
     let opponent = side === "white" ? "w" : "b";
     if (chess.turn() !== opponent && !chess.isGameOver()) {
       engine.evaluatePosition(chessPosition, difficulty);
+      console.log(difficulty);
       engine.onMessage(({ bestMove }) => {
         if (bestMove) {
           try {
@@ -208,15 +230,18 @@ export default function Page() {
     },
   };
   return (
-    <div className="mx-auto lg:max-w-7xl max-w-3xl flex flex-col lg:flex-row w-full mt-2 lg:mt-4">
+    <div className="mx-auto lg:max-w-7xl max-w-3xl flex flex-col md:flex-row-reverse items-center md:items-start justify-baseline md:justify-center w-full h-full mt-2 lg:mt-4">
       <div
-        className={`mx-auto flex flex-col gap-y-1 max-w-[400px] md:max-w-[600px] lg:max-w-[700px]`}
+        className={`mx-auto md:mx-0 flex flex-col gap-y-1 max-w-[400px] md:max-w-[600px] lg:max-w-[700px]`}
       >
         <div className="flex flex-row w-full">
           <div className={`flex flex-row gap-x-2 grow`}>
             <Bonkbot className="w-12 h-12 select-none pointer-events-none" />
             <div className="flex flex-col gap-y-0.5">
-              <span className="text-white font-bold">Bonkfish</span>
+              <span className="text-white font-bold flex flex-row gap-x-1">
+                Bonkfish{" "}
+                <p className="text-gray-300 font-medium">({aiSliderValue})</p>
+              </span>
               <span className="text-gray-300 font-bold">
                 {side === "white" ? "Black" : "White"}
               </span>
@@ -250,6 +275,18 @@ export default function Page() {
           </div>
         </div>
       </div>
+      <div className="h-0 invisible md:visible md:h-[55vh] lg:h-[80vh] mt-0 md:mt-14">
+        <VerticalSlider value={aiSliderValue} action={setAiSliderValue} />
+      </div>
+      <input
+        type="range"
+        min={100}
+        max={3200}
+        step={10}
+        value={aiSliderValue}
+        onChange={(e) => setAiSliderValue(parseInt(e.target.value, 10))}
+        className="accent-primary bg-transparent rounded-lg cursor-pointer visible md:invisible md:mx-0 items w-[90%] md:w-0 h-auto md:h-0 mt-4 md:mt-0"
+      />
     </div>
   );
 }
