@@ -1,6 +1,13 @@
 "use client";
 
-import { useMemo } from "react";
+import BaseChessboard from "@/components/BaseChessboard";
+import Clock from "@/components/Clock";
+import Nameplate from "@/components/Nameplate";
+import Bonkbot from "@/icons/Bonkbot";
+import { useWallet } from "@solana/wallet-adapter-react";
+import { Chess, Square } from "chess.js";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ChessboardOptions, PieceDataType } from "react-chessboard";
 
 class Engine {
   private stockfish: Worker | null;
@@ -40,9 +47,141 @@ class Engine {
 
 export default function Page() {
   const engine = useMemo(() => new Engine(), []);
+  const { publicKey } = useWallet();
+  const chessInternalRef = useRef(new Chess());
+  const chess = chessInternalRef.current;
+  const [chessPosition, setChessPosition] = useState(chess.fen());
+  const [gameStartTime, setGameStartTime] = useState(0);
+  const [gameEndTime, setGameEndTime] = useState(0);
+  const [moveFrom, setMoveFrom] = useState("");
+  const [optionSquares, setOptionSquares] = useState({});
+  const [side, setSide] = useState<"white" | "black">("white");
+  useEffect(() => {
+    setSide(Math.random() >= 0.5 ? "white" : "black");
+  }, []);
+  useEffect(() => {
+    setChessPosition(chess.fen());
+  }, [chess]);
+  function canMovePiece(piece: PieceDataType | null): boolean {
+    if (!piece) return false;
+    let isWhitePiece = piece.pieceType[0].at(0) === "w";
+    if (side === "white" && isWhitePiece) return true;
+    if (side === "black" && !isWhitePiece) return true;
+    return false;
+  }
+  function getMoveOptions(square: Square) {
+    const moves = chess.moves({
+      square,
+      verbose: true,
+    });
+    if (moves.length === 0) {
+      setOptionSquares({});
+      return false;
+    }
+    const newSquares: Record<string, React.CSSProperties> = {};
+    for (const move of moves) {
+      newSquares[move.to] = {
+        background:
+          chess.get(move.to) &&
+          chess.get(move.to)?.color !== chess.get(square)?.color
+            ? "radial-gradient(circle, rgba(0,0,0,.1) 85%, transparent 85%)"
+            : "radial-gradient(circle, rgba(0,0,0,.1) 25%, transparent 25%)",
+        borderRadius: "50%",
+      };
+    }
+    newSquares[square] = {
+      background: "rgba(255, 255, 0, 0.4)",
+    };
+    setOptionSquares(newSquares);
+    return true;
+  }
+  const chessboardOptions: ChessboardOptions = {
+    boardOrientation: side,
+    squareStyles: optionSquares,
+    position: chessPosition,
+    onSquareClick: ({ square, piece }) => {
+      if (chess.isGameOver()) return;
+      if (!moveFrom && piece) {
+        if (!canMovePiece(piece)) return;
+        const hasMoveOptions = getMoveOptions(square as Square);
+        if (hasMoveOptions) {
+          setMoveFrom(square);
+        }
+        return;
+      }
+      const moves = chess.moves({
+        square: moveFrom as Square,
+        verbose: true,
+      });
+      const foundMove = moves.find(
+        (m) => m.from === moveFrom && m.to === square
+      );
+      if (!foundMove) {
+        const hasMoveOptions = getMoveOptions(square as Square);
+        setMoveFrom(hasMoveOptions ? square : "");
+        return;
+      }
+      try {
+        chess.move({
+          from: moveFrom,
+          to: square,
+          promotion: "q",
+        });
+      } catch {
+        const hasMoveOptions = getMoveOptions(square as Square);
+        if (hasMoveOptions) {
+          setMoveFrom(square);
+        }
+        return;
+      }
+      setMoveFrom("");
+      setOptionSquares({});
+      // Trigger stockfish reaction
+    },
+  };
   return (
-    <div className="flex flex-row min-h-[60vh] justify-center items-center font-extrabold text-3xl sm:text-5xl md:text-7xl text-white">
-      Coming Soon
+    <div className="mx-auto lg:max-w-7xl max-w-3xl flex flex-col lg:flex-row w-full mt-2 lg:mt-4">
+      <div
+        className={`mx-auto flex flex-col gap-y-1 max-w-[400px] md:max-w-[600px] lg:max-w-[700px]`}
+      >
+        <div className="flex flex-row w-full">
+          <div className={`flex flex-row gap-x-2 grow`}>
+            <Bonkbot className="w-12 h-12 select-none pointer-events-none" />
+            <div className="flex flex-col gap-y-0.5">
+              <span className="text-white font-bold">BonkBot</span>
+              <span className="text-gray-300 font-bold">
+                {side === "white" ? "White" : "Black"}
+              </span>
+            </div>
+          </div>
+          <div className="flex justify-end items-center w-36 mr-2 h-12">
+            <span className="text-white font-bold text-lg px-2 py-2 bg-secondary border-2 border-solid border-primary rounded-lg ">
+              {!chess.isGameOver()
+                ? chess.turn() === "w"
+                  ? "White's Turn"
+                  : "Black's Turn"
+                : chess.isDraw()
+                ? "Draw"
+                : chess.turn() === "b"
+                ? "White Won"
+                : "Black Won"}
+            </span>
+          </div>
+        </div>
+        <div className="mb-[3px]">
+          <BaseChessboard options={chessboardOptions} />
+        </div>
+        <div className="flex flex-row w-full">
+          <Nameplate
+            className="grow"
+            address={publicKey?.toBase58()}
+            side={side === "white" ? "w" : "b"}
+          />
+          <div className="bg-secondary border-2 border-solid border-primary rounded-lg px-4 py-2 h-12 mr-2">
+            <Clock elapsedSeconds={0} />
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
