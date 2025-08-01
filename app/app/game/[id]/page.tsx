@@ -141,13 +141,98 @@ export default function Page({ params }: { params: Promise<{ id: string }> }) {
     );
   }
   useEffect(() => {
+    if (!publicKey) return;
     program.account.game
       .fetch(id)
       .then((acc) => {
         setGame(acc);
+        if (
+          acc.status.waitingForOpponent &&
+          !acc.playerWhite.equals(publicKey) &&
+          acc.playerBlack.equals(PublicKey.default)
+        ) {
+          const join = async () => {
+            let gamePda = new PublicKey(id);
+            const [prizePoolPda, _prizeBump] = PublicKey.findProgramAddressSync(
+              [Buffer.from("prize"), TOKEN_MINT.toBuffer()],
+              program.programId
+            );
+            const [vaultPda, _vaultBump] = PublicKey.findProgramAddressSync(
+              [Buffer.from("vault"), gamePda.toBuffer()],
+              program.programId
+            );
+            const [ratingAccountPda, _ratingBump] =
+              PublicKey.findProgramAddressSync(
+                [Buffer.from("rating"), publicKey.toBuffer()],
+                program.programId
+              );
+            const nullableRatingAccount =
+              await program.account.rating.fetchNullable(ratingAccountPda);
+            const tx = acc.wagerAmount.gtn(0)
+              ? program.methods.joinWager().accountsStrict({
+                  game: gamePda,
+                  rating: ratingAccountPda,
+                  player: publicKey,
+                  wagerMint: TOKEN_MINT,
+                  prizePool: prizePoolPda,
+                  tokenVault: vaultPda,
+                  playerTokenAccount: getAssociatedTokenAddressSync(
+                    TOKEN_MINT,
+                    publicKey
+                  ),
+                  tokenProgram: TOKEN_PROGRAM_ID,
+                  systemProgram: SystemProgram.programId,
+                })
+              : program.methods.join().accountsStrict({
+                  game: gamePda,
+                  rating: ratingAccountPda,
+                  player: publicKey,
+                });
+            const delegate = Keypair.generate();
+            await wallet?.adapter
+              .sendTransaction(
+                await tx
+                  .preInstructions(
+                    nullableRatingAccount === null
+                      ? [
+                          await program.methods
+                            .initializeProfile()
+                            .accountsStrict({
+                              rating: ratingAccountPda,
+                              player: publicKey,
+                              systemProgram: SystemProgram.programId,
+                            })
+                            .instruction(),
+                        ]
+                      : []
+                  )
+                  .postInstructions([
+                    await program.methods
+                      .updateDelegate(delegate.publicKey)
+                      .accountsStrict({
+                        game: gamePda,
+                        player: publicKey,
+                      })
+                      .instruction(),
+                    SystemProgram.transfer({
+                      fromPubkey: publicKey,
+                      toPubkey: delegate.publicKey,
+                      lamports: LAMPORTS_PER_SOL / 800,
+                    }),
+                  ])
+                  .transaction(),
+                program.provider.connection
+              )
+              .then(() => {
+                saveDelegate(gamePda, publicKey, delegate);
+                router.refresh();
+              });
+          };
+          join();
+        }
       })
       .catch(() => router.refresh());
-  }, [id, program, router]);
+  }, [id, publicKey, program, router]);
   useEffect(() => {
     isMountedRef.current = true;
     const subscribeToGame = () => {

@@ -19,7 +19,7 @@ import {
   Transaction,
 } from "@solana/web3.js";
 import BN from "bn.js";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Dispatch, SetStateAction, useEffect, useState } from "react";
 import { ChessboardOptions } from "react-chessboard";
 
@@ -525,8 +525,10 @@ function GameLobby({
 
 export default function Page() {
   const { publicKey } = useWallet();
+  const searchParams = useSearchParams();
+  const create = !!searchParams.get("create");
   const [createOrLobby, setCreateOrLobby] = useState<"create" | "lobby">(
-    "lobby"
+    create ? "create" : "lobby"
   );
   return (
     <div className="mx-auto lg:max-w-7xl max-w-3xl flex flex-col-reverse lg:flex-row w-full mt-2 md:mt-4 lg:mt-4 gap-y-6">
