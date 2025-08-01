@@ -7,6 +7,10 @@ Chess Engine deployed onto Solana Blockchain within the Bonk ecosystem.
 - [Token](https://letsbonk.fun/token/C5uNXuqj3LecWoCXKwKaELyVJjQyUcPMGFxWcUwkbonk)
 - [Website](https://letsbonkchess.fun)
 
+## Disclaimer
+
+This is my first Solana program. I am extremely new to Solana/Anchor development so please excuse any messy code. I am also a backend dev so the frontend NextJS project will also be a mess. This is a open source project so feel free to create a PR if you want to improve the codebase.
+
 ## Features
 
 - Game Creation
