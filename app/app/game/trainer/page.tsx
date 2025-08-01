@@ -3,8 +3,10 @@
 import BaseChessboard from "@/components/BaseChessboard";
 import Clock from "@/components/Clock";
 import Nameplate from "@/components/Nameplate";
+import { useProgram } from "@/hooks/useProgram";
 import Bonkbot from "@/icons/Bonkbot";
 import { useWallet } from "@solana/wallet-adapter-react";
+import { PublicKey } from "@solana/web3.js";
 import { Chess, Square } from "chess.js";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ChessboardOptions, PieceDataType } from "react-chessboard";
@@ -47,10 +49,12 @@ class Engine {
 
 export default function Page() {
   const engine = useMemo(() => new Engine(), []);
+  const program = useProgram();
   const { publicKey } = useWallet();
   const chessInternalRef = useRef(new Chess());
   const chess = chessInternalRef.current;
   const [chessPosition, setChessPosition] = useState(chess.fen());
+  const [difficulty, setDifficulty] = useState(6);
   const [gameStartTime, setGameStartTime] = useState(0);
   const [gameEndTime, setGameEndTime] = useState(0);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
@@ -61,9 +65,34 @@ export default function Page() {
   );
   useEffect(() => {
     if (!publicKey) return;
+    const [ratingAccountPda, _ratingBump] = PublicKey.findProgramAddressSync(
+      [Buffer.from("rating"), publicKey.toBuffer()],
+      program.programId
+    );
+    program.account.rating.fetchNullable(ratingAccountPda).then((rating) => {
+      if (rating) {
+        if (rating.elo <= 100) {
+          setDifficulty(1);
+          return;
+        } else if (rating.elo >= 3200) {
+          setDifficulty(12);
+          return;
+        }
+        let scaled_value = 0.0;
+        if (rating.elo <= 1200) {
+          scaled_value = 1 + (rating.elo - 100) * (5 / 1100);
+        } else {
+          scaled_value = 6 + (rating.elo - 1200) * (6 / 2000);
+        }
+        setDifficulty(Math.round(scaled_value));
+      }
+    });
+  }, [publicKey]);
+  useEffect(() => {
+    if (!publicKey) return;
     let opponent = side === "white" ? "w" : "b";
     if (chess.turn() !== opponent && !chess.isGameOver()) {
-      engine.evaluatePosition(chessPosition, 12);
+      engine.evaluatePosition(chessPosition, difficulty);
       engine.onMessage(({ bestMove }) => {
         if (bestMove) {
           try {
@@ -187,7 +216,7 @@ export default function Page() {
           <div className={`flex flex-row gap-x-2 grow`}>
             <Bonkbot className="w-12 h-12 select-none pointer-events-none" />
             <div className="flex flex-col gap-y-0.5">
-              <span className="text-white font-bold">BonkBot</span>
+              <span className="text-white font-bold">Bonkfish</span>
               <span className="text-gray-300 font-bold">
                 {side === "white" ? "Black" : "White"}
               </span>
